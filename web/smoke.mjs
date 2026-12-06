@@ -25,7 +25,7 @@ try{
  context.on('request',r=>{if(!r.url().startsWith(origin+'/')||r.method()!=='GET'||r.url().includes('/api/'))unexpected.push(r.method()+' '+r.url())});
  page.on('pageerror',e=>console.error(e));
  await page.goto(origin);
- await page.locator('#connection').getByText('BROWSER ENGINE READY').waitFor();
+ await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='BROWSER ENGINE READY');
  const manifest=JSON.parse(await fs.readFile('validation/ctf/synthetic/manifest.json','utf8'));
  const cases=Array.isArray(manifest)?manifest:manifest.cases;
  const first=cases.find(x=>x.category==='plain');
