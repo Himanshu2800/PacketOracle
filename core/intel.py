@@ -12,6 +12,7 @@ class Intel:
             raise ValueError('IOC feed must be a JSON list of at most 10000 entries')
         self.index = {}
         self.domains = {}
+        self.exact_ips = set()
         self.network_observations = {}
         self.observation_limit_reached = False
         for item in entries:
@@ -24,6 +25,8 @@ class Intel:
                 continue
             if item.get('type') not in (None,'ip','cidr'): raise ValueError('Unsupported IOC type')
             network = ipaddress.ip_network(item['indicator'], strict=True)
+            if network.prefixlen == network.max_prefixlen:
+                self.exact_ips.add(str(network))
             info = {'indicator': str(network), 'source': str(item.get('source','local'))[:200],
                     'label': str(item.get('label','unclassified'))[:200]}
             self.index.setdefault((network.version, network.prefixlen), {}).setdefault(int(network.network_address), []).append(info)
@@ -73,6 +76,12 @@ class Intel:
                 if ip not in cache:
                     cache[ip] = self.match(ip)
                 hits.extend({'role':role,'ip':ip,**entry} for entry in cache[ip])
+            exact = [hit for hit in hits if hit['indicator'] in self.exact_ips]
+            if exact:
+                mark(data, 'IOC_IP_MATCH', .70, {
+                    'endpoints': sorted({hit['ip'] for hit in exact}),
+                    'indicator_sources': sorted({hit['source'] for hit in exact}),
+                })
             for req in data.get('http_requests', []):
                 matches=self.domains.get(req['host'], [])[:20]
                 if matches:
