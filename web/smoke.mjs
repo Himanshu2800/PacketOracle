@@ -56,6 +56,9 @@ try{
  await page.locator('#case-state').filter({hasText:/^(COMPLETE|FAILED)$/}).waitFor({timeout:180000});
  assert.equal(await page.locator('#case-state').textContent(),'COMPLETE',await page.locator('#output').innerText());
  assert.match(await page.locator('#output').innerText(),/Evidence SHA-256/);
+ assert.match(await page.locator('#output').innerText(),/coverage\.pcap/);
+ await page.getByRole('button',{name:'Capture observations',exact:true}).click();
+ assert.match(await page.locator('#output').innerText(),/HTTP attachment headers/);
  await page.getByRole('button',{name:'Coverage',exact:true}).click();
  assert.match(await page.locator('#output').innerText(),/arp/);
  assert.match(await page.locator('#output').innerText(),/Split HTTP headers/);

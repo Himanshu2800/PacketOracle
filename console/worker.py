@@ -37,7 +37,9 @@ def native_dfir(path, out, opts):
     from ctf.native_decode import NativeDecoder
     from core.http_stream import SplitHTTP
     from core.triage_groups import group_findings
+    from core.capture_observations import CaptureObservations
     before=fingerprint(path); decoder=NativeDecoder(); http=SplitHTTP()
+    observations = CaptureObservations()
     def rows():
         for frame,ts,link,data,context in records(path,with_context=True):
             p=decoder.feed(frame,ts,link,data,context)
@@ -50,6 +52,7 @@ def native_dfir(path, out, opts):
             enrich_record(r,p.data,p.flags)
             if p.proto=='TCP':
                 hit=http.observe(p)
+                observations.observe(p, hit)
                 if hit:
                     meta,frames,stamp=hit
                     r.update(http_request=meta,frame=frames[0],http_frames=frames,http_time=stamp)
@@ -61,7 +64,7 @@ def native_dfir(path, out, opts):
     analyzed=detect_cross_flow_patterns(analyze_behaviors(extract_flow_features(flows),cfg),cfg)
     intel=Intel.load(path.parent/'intel.json') if opts.get('intel') else None
     matches=intel.enrich(analyzed) if intel else []
-    report=build_report(analyzed,evidence=before,capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
+    report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
                         sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=bool(intel))
     report['parser']='native bounded parser'; report['warnings']=[]
     reasons=stats['skipped_reasons']
@@ -72,6 +75,7 @@ def native_dfir(path, out, opts):
     if other:report['warnings'].append(f'{other} frames were unsupported, protected, invalid or truncated; see coverage reasons.')
     if http.evicted:report['warnings'].append('Split HTTP header buffer limit reached; stream coverage may be incomplete.')
     report['coverage_note']='No findings does not prove safety. Native HTTP detection handles complete request headers and bounded contiguous split headers; out-of-order gaps, encrypted traffic, chunked bodies and evasive traffic can be missed. Short-flow correlation uses overlapping start-time windows. Reputation requires a supplied feed.'
+    report['capture_observations'] = observations.report(cfg)
     report['triage_groups']=group_findings(report['timeline'])
     atomic_json(report,out)
 
@@ -96,7 +100,7 @@ def main():
             if opts['sessions']:args+=['--sessions']
             if opts['intel']:args+=['--intel',str(root/'intel.json')]
             if opts.get('config'):args+=['--config',str(root/'config.json')]
-            if dfir(args):return 1
+            if dfir(args, capture_name=opts.get('capture_name')):return 1
         preview(path,root/'preview.json')
     elif mode=='live':
         from live.__main__ import main as live

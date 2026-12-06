@@ -59,6 +59,7 @@ RULES = {
     'DNS_LONG_QUERY_FANOUT': ('medium', 'T1071.004', 'Many distinct DNS flows containing long queries; possible tunnel, legitimate long names possible'),
     'HTTP_AUTH_REJECTION_BURST': ('medium', None, 'Many separate cleartext HTTP 401/403/407 response flows; auth failures or policy blocks possible'),
     'POSSIBLE_AGGREGATE_EXFIL': ('medium', None, 'Large asymmetric outbound traffic spread across multiple short flows; legitimate uploads possible'),
+    'HTTP_PERIODIC_POST': ('medium', 'T1071.001', 'Regular cleartext HTTP/1.0 POSTs across outbound connections over multiple minutes; scheduled clients possible'),
     'HTTP_REPEATED_POST': ('medium', 'T1071.001', 'Repeated cleartext HTTP/1.0 POSTs across distinct outbound flows to the same host; possible automated callback, benign clients possible'),
     'IOC_DOMAIN_MATCH': ('high', None, 'Observed HTTP Host matches an operator-supplied domain indicator; verify feed provenance and context'),
     'ICMP_FLOOD': ('high', None, 'Elevated ICMP packet rate'),
@@ -118,6 +119,43 @@ def analyze_behaviors(featured_flows, config=None):
     return out
 
 
+def periodic_cadence(times, minimum_interval, maximum_cv):
+    gaps = [end - start for start, end in zip(times, times[1:])]
+    if not gaps or min(gaps) <= 0:
+        return None
+    interval = median(gaps)
+    variability = pstdev(gaps) / mean(gaps)
+    if minimum_interval <= interval <= 3600 and variability <= maximum_cv:
+        return {'median_interval_seconds': interval, 'interval_cv': variability}
+    return None
+
+
+def detect_periodic_posts(flows, cfg):
+    groups = defaultdict(list)
+    for (src, dst, _, port, proto), flow in flows.items():
+        if proto != 'TCP' or not ip_address(dst).is_global:
+            continue
+        source = ip_address(src)
+        if not source.is_private or source.is_loopback or source.is_multicast:
+            continue
+        for request in flow.get('http_requests', []):
+            if request['method'] == 'POST' and request['version'] == '1.0':
+                groups[src, request['host'], port].append((request, flow))
+    for (_, host, port), members in groups.items():
+        if len(members) < cfg.http_post_flows:
+            continue
+        members.sort(key=lambda member: member[0]['time'])
+        cadence = periodic_cadence([req['time'] for req, _ in members], 60, cfg.beacon_max_cv)
+        if cadence is None:
+            continue
+        for req, flow in members:
+            metrics = dict(cadence, http_host=host, destination_port=port,
+                           distinct_directional_flows=len(members), request_time=req['time'])
+            if req.get('frames'):
+                metrics['evidence_frames'] = req['frames']
+            mark(flow, 'HTTP_PERIODIC_POST', .65, metrics)
+
+
 def detect_cross_flow_patterns(analyzed_flows, config=None):
     """Two overlapping fixed windows; group by flow start, not every packet."""
     cfg = config or DetectionConfig()
@@ -160,7 +198,9 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
             if sources >= cfg.ddos_sources and aggregate_pps >= cfg.flood_pps:
                 for _, data in group:
                     mark(data, 'DDOS', .75, {'distinct_sources': sources, 'window_normalized_pps': aggregate_pps, 'window_seconds': cfg.window_seconds})
-    return expanded_cross_flow(analyzed_flows, cfg)
+    expanded_cross_flow(analyzed_flows, cfg)
+    detect_periodic_posts(analyzed_flows, cfg)
+    return analyzed_flows
 
 
 # These groups use short directional flows and overlapping start-time windows.
