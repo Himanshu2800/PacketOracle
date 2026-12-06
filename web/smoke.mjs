@@ -25,7 +25,7 @@ try{
  context.on('request',r=>{if(!r.url().startsWith(origin+'/')||r.method()!=='GET'||r.url().includes('/api/'))unexpected.push(r.method()+' '+r.url())});
  page.on('pageerror',e=>console.error(e));
  await page.goto(origin);
- await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='BROWSER ENGINE READY');
+ await page.locator('#connection').filter({hasText:'BROWSER ENGINE READY'}).waitFor();
  const manifest=JSON.parse(await fs.readFile('validation/ctf/synthetic/manifest.json','utf8'));
  const cases=Array.isArray(manifest)?manifest:manifest.cases;
  const first=cases.find(x=>x.category==='plain');
@@ -33,13 +33,13 @@ try{
  await page.locator('[data-mode=ctf]').click();
  await page.locator('#capture').setInputFiles(capture);
  await page.locator('#start').click();
- await page.waitForFunction(()=>['COMPLETE','FAILED'].includes(document.querySelector('#case-state').textContent),{},{timeout:180000});
+ await page.locator('#case-state').filter({hasText:/^(COMPLETE|FAILED)$/}).waitFor({timeout:180000});
  assert.equal(await page.locator('#case-state').textContent(),'COMPLETE',await page.locator('#output').innerText());
  assert.match(await page.locator('#output').innerText(),/CTF\{/);
  await page.locator('[data-mode=dfir]').click();
  await page.locator('#capture').setInputFiles(capture);
  await page.locator('#start').click();
- await page.waitForFunction(()=>['COMPLETE','FAILED'].includes(document.querySelector('#case-state').textContent),{},{timeout:180000});
+ await page.locator('#case-state').filter({hasText:/^(COMPLETE|FAILED)$/}).waitFor({timeout:180000});
  assert.equal(await page.locator('#case-state').textContent(),'COMPLETE',await page.locator('#output').innerText());
  assert.match(await page.locator('#output').innerText(),/Evidence SHA-256/);
  assert.deepEqual(unexpected,[]);
