@@ -1,0 +1,21 @@
+{
+  "filename": "2023-10-12-DarkGate-infection-traffic.pcap",
+  "sha256": "c63707e1d36a227d5939c400769cf8d9dd15fa6faa6fe8ef528a6a6ffc47c837",
+  "size_bytes": 9591238,
+  "baseline": {
+    "frames": 47032,
+    "ip_packets": 45488,
+    "arp_skipped": 1544,
+    "flows": 8426,
+    "HTTP_REPEATED_POST": 3839,
+    "CROSS_FLOW_BEACON": 3619
+  },
+  "acceptance_targets": {
+    "preserve_post_flows": 3839,
+    "long_interval_post_flows": 70,
+    "delivery_artifacts": 2,
+    "periodic_mqtt": "informational only",
+    "preserve_original_filename": true
+  },
+  "provenance": "Baseline report supplied by operator; capture hash verified. Acceptance targets from independent analyst feedback, not yet reproduced by upgraded engine. Raw capture intentionally excluded."
+}
