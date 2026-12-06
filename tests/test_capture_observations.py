@@ -21,15 +21,18 @@ class CaptureObservationsTests(unittest.TestCase):
         response = (b'HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n'
                     b'Content-Length: 16\r\nContent-Disposition: attachment; filename="sample.exe"\r\n\r\n')
         observer.observe(packet(1, response, response=True))
-        observer.observe(packet(2, b''), ({'host': 'example.test', 'method': 'GET'}, [2], 2))
+        observer.observe(packet(2, b''), ({'host': 'example.test', 'method': 'GET', 'user_agent': 'PowerShell'}, [2], 2))
         observer.observe(packet(3, response[:-4], response=True))
         observer.observe(packet(4, response, response=True, sport=50001))
         self.assertEqual(observer.attachments, [])
-        observer.observe(packet(5, response, response=True))
+        observer.observe(packet(5, response + b'MZ', response=True))
         observer.observe(packet(6, response, response=True))
         self.assertEqual(len(observer.attachments), 1)
         self.assertEqual(observer.attachments[0]['request_frames'], [2])
         self.assertEqual(observer.attachments[0]['response_frames'], [5])
+        self.assertTrue(observer.attachments[0]['mz_magic'])
+        self.assertEqual(observer.attachments[0]['content_type'], 'application/octet-stream')
+        self.assertEqual(observer.attachments[0]['user_agent'], 'PowerShell')
 
     def test_mqtt_connection_cadence_and_duplicate_ports(self):
         payload = bytes.fromhex('10 0c 00 04 4d 51 54 54 04 02 00 3c 00 00')

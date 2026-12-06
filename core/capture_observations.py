@@ -21,7 +21,8 @@ def attachment_headers(lines):
         return None
     filename = _ATTACHMENT.fullmatch(disposition[0])
     if filename and re.fullmatch(rb'[1-9][0-9]{0,11}', length[0]):
-        return {'filename': filename[1].decode('ascii'), 'declared_bytes': int(length[0])}
+        return {'filename': filename[1].decode('ascii'), 'declared_bytes': int(length[0]),
+                'content_type': headers[b'content-type'][0].decode('ascii')}
     return None
 
 
@@ -60,18 +61,20 @@ class CaptureObservations:
             if key not in self.pending and len(self.pending) >= 4096:
                 self.pending.popitem(last=False)
                 self.limited = True
-            self.pending[key] = (meta['host'], frames, stamp)
+            self.pending[key] = (meta['host'], frames, stamp, meta.get('user_agent'))
         elif reverse in self.pending and packet.data.startswith(b'HTTP/1.'):
-            head, sep, _ = packet.data[:8192].partition(b'\r\n\r\n')
+            head, sep, body = packet.data[:8192].partition(b'\r\n\r\n')
             start, *lines = head.split(b'\r\n')
             status = _STATUS.fullmatch(start) if sep else None
             if status and int(status[1]) >= 200:
-                host, frames, stamp = self.pending.pop(reverse)
+                host, frames, stamp, user_agent = self.pending.pop(reverse)
                 attachment = attachment_headers(lines) if status[1] == b'200' else None
                 if attachment and 0 <= packet.timestamp - stamp <= 60:
                     if len(self.attachments) < 1000:
                         self.attachments.append(dict(attachment, http_host=host,
-                            client=packet.dst, server=packet.src, server_port=packet.sport,
+                            client=packet.dst, client_port=packet.dport, server=packet.src, server_port=packet.sport,
+                            response_time=packet.timestamp, user_agent=user_agent,
+                            mz_magic=(body.startswith(b'MZ') if len(body) >= 2 else None),
                             request_frames=frames, response_frames=list(packet.frames or (packet.frame,))))
                     else:
                         self.limited = True

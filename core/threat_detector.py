@@ -47,6 +47,7 @@ class DetectionConfig:
 
 
 RULES = {
+    'HTTP_EXECUTABLE_DOWNLOAD': ('medium', 'T1105', 'HTTP attachment declares an EXE and its response body starts with MZ; execution and complete transfer are unverified'),
     'TCP_SYN_FLOOD': ('medium', None, 'High rate of SYN starts without observed reverse SYN-ACK; incomplete capture or retransmission possible'),
     'TCP_RESET_BURST': ('medium', None, 'Concentrated TCP resets; possible service disruption or connection failures'),
     'HORIZONTAL_SCAN': ('medium', 'T1046', 'Many hosts probed on one TCP port without observed successful exchange'),

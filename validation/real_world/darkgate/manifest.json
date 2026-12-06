@@ -118,5 +118,62 @@
     ],
     "original_filename_preserved": true,
     "attachment_scope": "Three binary attachment headers observed, including two extensionless filenames. Declared sizes are not verified transfers."
+  },
+  "observed_incident_correlation": {
+    "summary": {
+      "total_events": 3840,
+      "total_flows": 8426,
+      "unique_behaviors": [
+        "CROSS_FLOW_BEACON",
+        "HTTP_EXECUTABLE_DOWNLOAD",
+        "HTTP_PERIODIC_POST",
+        "HTTP_REPEATED_POST"
+      ],
+      "behavior_counts": {
+        "HTTP_EXECUTABLE_DOWNLOAD": 1,
+        "HTTP_REPEATED_POST": 3839
+      },
+      "all_rule_counts": {
+        "HTTP_EXECUTABLE_DOWNLOAD": 1,
+        "HTTP_REPEATED_POST": 3839,
+        "HTTP_PERIODIC_POST": 70,
+        "CROSS_FLOW_BEACON": 3619
+      },
+      "total_rule_matches": 7529,
+      "total_incidents": 1
+    },
+    "incident": {
+      "severity": "high",
+      "score": 0.85,
+      "http_host": "hgfdytrywq.com",
+      "unique_flow_count": 3840,
+      "callback_flow_count": 3839,
+      "periodic_flow_count": 70,
+      "candidate_attack_techniques": [
+        "T1105",
+        "T1071.001"
+      ],
+      "downloads": [
+        {
+          "filename": "Autoit3.exe",
+          "declared_bytes": 893608,
+          "content_type": "application/octet-stream",
+          "http_host": "hgfdytrywq.com",
+          "client": "10.10.10.113",
+          "client_port": 64642,
+          "server": "104.21.91.46",
+          "server_port": 80,
+          "response_time": 1697141350.660482,
+          "user_agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.19041.3031",
+          "mz_magic": true,
+          "request_frames": [
+            6
+          ],
+          "response_frames": [
+            8
+          ]
+        }
+      ]
+    }
   }
 }

@@ -36,7 +36,7 @@ def native_dfir(path, out, opts):
     tracker=SessionTracker() if opts['sessions'] else None
     from ctf.native_decode import NativeDecoder
     from core.http_stream import SplitHTTP
-    from core.triage_groups import group_findings
+    from core.triage_groups import correlate_incidents, group_findings, mark_executable_downloads
     from core.capture_observations import CaptureObservations
     before=fingerprint(path); decoder=NativeDecoder(); http=SplitHTTP()
     observations = CaptureObservations()
@@ -62,6 +62,7 @@ def native_dfir(path, out, opts):
     stats=decoder.finish(); stats['split_http_headers_recovered']=http.recovered; stats['split_http_buffer_evictions']=http.evicted
     if fingerprint(path)!=before: raise ValueError('Evidence changed during analysis')
     analyzed=detect_cross_flow_patterns(analyze_behaviors(extract_flow_features(flows),cfg),cfg)
+    mark_executable_downloads(analyzed, observations.attachments)
     intel=Intel.load(path.parent/'intel.json') if opts.get('intel') else None
     matches=intel.enrich(analyzed) if intel else []
     report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
@@ -76,6 +77,8 @@ def native_dfir(path, out, opts):
     if http.evicted:report['warnings'].append('Split HTTP header buffer limit reached; stream coverage may be incomplete.')
     report['coverage_note']='No findings does not prove safety. Native HTTP detection handles complete request headers and bounded contiguous split headers; out-of-order gaps, encrypted traffic, chunked bodies and evasive traffic can be missed. Short-flow correlation uses overlapping start-time windows. Reputation requires a supplied feed.'
     report['capture_observations'] = observations.report(cfg)
+    report['incidents'] = correlate_incidents(report['timeline'])
+    report['summary']['total_incidents'] = len(report['incidents'])
     report['triage_groups']=group_findings(report['timeline'])
     atomic_json(report,out)
 
