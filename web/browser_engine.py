@@ -53,8 +53,6 @@ def run():
         result = analyze(path, opts.get('question','')[:1000], prefix,
             artifact_dir=ROOT/'artifacts' if opts.get('artifacts') else None,
             tls_keylog=None, stego=bool(opts.get('stego')))
-        if opts.get('stego'):
-            result['warnings'].append('Browser image inspection is limited to PNG text and appended data; Pillow pixel analysis requires the local edition.')
         write_json(result,out)
     worker.preview(path,ROOT/'preview.json')
 

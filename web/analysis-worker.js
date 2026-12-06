@@ -9,6 +9,7 @@ self.onmessage=async({data})=>{
     if(!['dfir','ctf'].includes(options.mode))throw Error('Offline analysis only');
     importScripts(local('runtime/pyodide.js'));
     const py=await loadPyodide({indexURL:local('runtime/')});
+    if(options.mode==='ctf'&&options.stego)await py.loadPackage('pillow');
     const [sources,entry]=await Promise.all([
       fetch(local('engine.json')).then(r=>{if(!r.ok)throw Error('Engine unavailable');return r.json()}),
       fetch(local('browser_engine.py')).then(r=>{if(!r.ok)throw Error('Browser adapter unavailable');return r.text()})

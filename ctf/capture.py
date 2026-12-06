@@ -86,7 +86,25 @@ def parse(frame,ts,link,b):
         total=40+int.from_bytes(b[4:6],'big')
         if len(b)<total:return
         src=str(ipaddress.ip_address(b[8:24])); dst=str(ipaddress.ip_address(b[24:40])); proto=b[6]; b=b[40:total]
-        # IPv6 extension headers deliberately unsupported in this minimal parser.
+        # Bounded extension traversal. Non-atomic fragments need full reassembly.
+        for _ in range(16):
+            if proto in (0,43,60): # Hop-by-Hop, Routing, Destination Options
+                if len(b)<2:return
+                nxt,n=b[0],(b[1]+1)*8
+                if n>len(b):return
+                proto,b=nxt,b[n:]
+            elif proto==51: # Authentication Header
+                if len(b)<2:return
+                nxt,n=b[0],(b[1]+2)*4
+                if n<12 or n>len(b):return
+                proto,b=nxt,b[n:]
+            elif proto==44: # IPv6 fragment header
+                if len(b)<8:return
+                field=int.from_bytes(b[2:4],'big')
+                if field&0xfff9:return
+                proto,b=b[0],b[8:] # atomic fragment: complete transport datagram
+            else:break
+        else:return
     else:return
     if proto==6 and len(b)>=20:
         sp,dp,seq=struct.unpack_from('!HHI',b); off=(b[12]>>4)*4
