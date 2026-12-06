@@ -1,5 +1,8 @@
 ## V4: HTTP malware triage
 
+**Browser edition (static deployment candidate):** Analyze PCAP/PCAPNG files privately in a Web Worker with no backend or registration. See [browser deployment guide](BROWSER_WEB.md). Native live monitoring remains in the local edition.
+
+
 Adds a generic cross-flow HTTP/1.0 POST heuristic and optional exact-domain IOC matching, plus explicit limited-coverage warnings. See [MALWARE_DETECTION.md](MALWARE_DETECTION.md) for evidence and limitations. No remote endpoints are contacted.
 
 ## Complete standalone release

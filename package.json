@@ -1,0 +1,16 @@
+{
+  "name": "packetoracle-browser",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node web/build.mjs",
+    "test:web": "node web/smoke.mjs"
+  },
+  "dependencies": {
+    "pyodide": "0.27.7"
+  },
+  "devDependencies": {
+    "playwright": "1.51.1"
+  }
+}
