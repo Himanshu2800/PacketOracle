@@ -60,7 +60,8 @@ def inspect_ip(raw):
         if h<20 or total<h:return None,None,'invalid_ipv4'
         if len(raw)<total:return None,None,'truncated_ipv4'
         raw=raw[:total];field=int.from_bytes(raw[6:8],'big')
-        if not field&0x3fff:return raw,None,None
+        if not field&0x3fff:
+            return (None,None,'encrypted_esp') if raw[9]==50 else (raw,None,None)
         offset=(field&8191)*8;more=bool(field&8192)
         key=(4,raw[12:20],raw[9],raw[4:6])
         # Only the offset-zero fragment supplies the reconstructed IPv4 header.
@@ -110,12 +111,16 @@ class NativeDecoder:
         self._drop(key,reason)
         if len(self.blocked)<MAX_GROUPS:self.blocked[key]=(frame,self.clock)
         self.skipped[reason]+=1
-    def _accept(self,raw,frame,ts,frames,wire,version=None):
+    def _accept(self,raw,frame,ts,frames,wire,version=None,scope=()):
+        if version:
+            complete,fragment,reason=inspect_ip(raw)
+            if reason or fragment or complete is None:
+                self.skipped[reason or 'ipv%d_fragment_invalid'%version]+=len(frames);return None
         p=parse(frame,ts,101,raw)
         if p is None:
-            self.skipped['invalid_reassembled_ipv%d'%version if version else 'invalid_transport_or_ip']+=len(frames)
+            self.skipped['ipv%d_fragment_invalid'%version if version else 'invalid_transport_or_ip']+=len(frames)
             return None
-        p.frames=tuple(sorted(frames));p.wire_bytes=wire
+        p.frames=tuple(sorted(frames));p.wire_bytes=wire;p.scope=scope
         self.parsed+=len(frames);self.datagrams+=1;self.protocols[p.proto]+=len(frames)
         if version:
             self.reassembled+=1;self.reassembled_frames+=len(frames)
@@ -130,7 +135,7 @@ class NativeDecoder:
         if reason:self.skipped[reason]+=1;return None
         complete,frag,reason=inspect_ip(ip)
         if reason:self.skipped[reason]+=1;return None
-        if complete is not None:return self._accept(complete,frame,ts,[frame],len(raw))
+        if complete is not None:return self._accept(complete,frame,ts,[frame],len(raw),scope=(context,link,scope))
         identity,offset,more,head,data,patch=frag
         version=identity[0];prefix='ipv%d_fragment_'%version
         self.fragment_frames[str(version)]+=1
@@ -178,7 +183,7 @@ class NativeDecoder:
             size=len(h)-40+len(payload)
             if size>65535:self.skipped[prefix+'invalid']+=len(frames);return None
             prev,nxt=patch;h[prev]=nxt;h[4:6]=size.to_bytes(2,'big')
-        return self._accept(bytes(h)+payload,first,stamp,frames,wire,version)
+        return self._accept(bytes(h)+payload,first,stamp,frames,wire,version,scope=(context,link,scope))
     def finish(self):
         for key in list(self.groups):self._drop(key,'ipv%d_fragment_incomplete'%key[2][0])
         return dict(packets_seen=self.seen,packets_parsed=self.parsed,packets_skipped=sum(self.skipped.values()),

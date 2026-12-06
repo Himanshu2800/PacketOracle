@@ -156,7 +156,7 @@ def analyze(path,question=None,prefix=None,max_frames=200000,artifact_dir=None,t
         count=frame; headers.observe(frame,link,b); wireless.observe(frame,link,b)
         p=decoder.feed(frame,ts,link,b,context)
         if not p:continue
-        stats[p.proto]+=len(p.frames);hosts.update((p.src,p.dst));packets.append((p.frame,p.src,p.dst,p.proto,p.sport,p.dport))
+        stats[p.proto]+=len(p.frames);hosts.update((p.src,p.dst));packets.extend((f,p.src,p.dst,p.proto,p.sport,p.dport) for f in p.frames)
         if not p.data:continue
         if used+len(p.data)>payload_budget:budget_hit=True;continue
         used+=len(p.data);add(p.data,p.frames,'reassembled IP payload' if len(p.frames)>1 else 'packet payload')
@@ -248,7 +248,7 @@ def answer(r,q,packets):
         entries=[x for x in r['wireless']['networks'] if x[field] not in (None,'')]
         values=list(dict.fromkeys(str(x[field]) for x in entries));frames=sorted({f for x in entries for f in x['frames']});method='802.11 beacon/probe-response advertised metadata'
     elif 'flag' in q or q.rstrip('?.!') in flag_requests:
-        values=[f['value'] for f in r['flags']];frames=sorted({i for f in r['flags'] for i in f['frames']});method='flag pattern, bounded decoding and fragment header analysis'
+        values=[f['value'] for f in r['flags']];frames=sorted({i for f in r['flags'] for i in f['frames']});method='flag pattern, bounded decoding, IP reconstruction and fragment header analysis'
     elif ('how many' in q or 'count' in q or 'number of' in q) and ('host' in q or 'ip address' in q):values=[str(len(r['hosts']))];frames=[p[0] for p in packets];method='unique parsed IP endpoints'
     elif ('how many' in q or 'count' in q or 'number of' in q) and ('packet' in q or 'frame' in q):values=[str(r['frames'])];method='capture record count'
     elif 'domain' in q or 'dns name' in q:values=[d['name'] for d in r['dns']];frames=sorted({i for d in r['dns'] for i in d['frames']});method='DNS question parsing'
@@ -256,7 +256,7 @@ def answer(r,q,packets):
         values=list(dict.fromkeys(x['target'].split('?',1)[0].rsplit('/',1)[-1] for x in r['http_requests'] if x['method']=='GET' and '.' in x['target'].rsplit('/',1)[-1]));frames=sorted({i for x in r['http_requests'] for i in x['frames']});method='HTTP GET target (not proof of completed transfer)'
     elif 'http' in q and ('path' in q or 'url' in q or 'request' in q):values=list(dict.fromkeys(x['target'] for x in r['http_requests']));frames=sorted({i for x in r['http_requests'] for i in x['frames']});method='HTTP request line'
     elif 'protocol' in q and 'most' in q:
-        c={k:v for k,v in r['protocol_counts'].items() if k not in ('UNPARSED','OTHER','IPV4_FRAGMENT')}
+        c={k:v for k,v in r['protocol_counts'].items() if k not in ('UNPARSED','OTHER','IPV4_FRAGMENT','IPV6_FRAGMENT','ARP','WIFI')}
         if c:values=[k for k,v in c.items() if v==max(c.values())];method='parsed protocol counts'
     elif 'port scan' in q:
         by=defaultdict(set); ev=defaultdict(list)

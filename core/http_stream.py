@@ -7,7 +7,7 @@ class SplitHTTP:
     def __init__(self):
         self.pending=OrderedDict();self.recovered=0;self.evicted=0
     def observe(self,p):
-        key=(p.src,p.dst,p.sport,p.dport)
+        key=(p.scope,p.src,p.dst,p.sport,p.dport)
         if p.flags&2:self.pending.pop(key,None)
         if not p.data:
             if p.flags&5:self.pending.pop(key,None)

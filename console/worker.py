@@ -23,8 +23,7 @@ def preview(path, out):
 
 
 def native_dfir(path, out, opts):
-    from ctf.capture import records, parse
-    from ctf.wireless import Wireless
+    from ctf.capture import records
     from ctf.engine import dns_questions
     from core.flow_manager import build_flows
     from core.feature_engine import extract_flow_features
@@ -32,9 +31,8 @@ def native_dfir(path, out, opts):
     from core.report_generator import build_report
     from core.sessions import SessionTracker
     from core.intel import Intel
-    from core.http_metadata import request_metadata
     from core.behavior_metadata import enrich_record
-    cfg=DetectionConfig(**opts.get('config',{})); stats=dict(packets_seen=0,packets_parsed=0,packets_skipped=0)
+    cfg=DetectionConfig(**opts.get('config',{}))
     tracker=SessionTracker() if opts['sessions'] else None
     from ctf.native_decode import NativeDecoder
     from core.http_stream import SplitHTTP

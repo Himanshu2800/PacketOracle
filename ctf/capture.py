@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 @dataclass
 class Packet:
-    frame:int; timestamp:float; src:str; dst:str; proto:str; sport:int; dport:int; data:bytes; seq:int=0; group:int=0; kind:int=0; flags:int=0; frames:tuple=(); wire_bytes:int=0
+    frame:int; timestamp:float; src:str; dst:str; proto:str; sport:int; dport:int; data:bytes; seq:int=0; group:int=0; kind:int=0; flags:int=0; frames:tuple=(); wire_bytes:int=0; scope:tuple=()
 
 
 def records(path, max_frames=200000, max_bytes=128*1024**2, with_context=False):
@@ -117,4 +117,5 @@ def parse(frame,ts,link,b):
     elif proto in (1,58) and len(b)>=8 and b[0] in (0,8,128,129):
         ident,seq=struct.unpack_from('!HH',b,4)
         return Packet(frame,ts,src,dst,'ICMP' if proto==1 else 'ICMPv6',0,0,b[8:],seq=seq,group=ident,kind=b[0])
+    if proto in (6,17):return None # malformed or truncated transport header
     return Packet(frame,ts,src,dst,'OTHER',0,0,b'')

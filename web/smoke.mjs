@@ -41,7 +41,7 @@ try{
  assert.equal(await page.locator('#case-state').textContent(),'COMPLETE',await page.locator('#output').innerText());
  assert.match(await page.locator('#output').innerText(),/CTF\{/);
  await page.locator('.case-delete').first().click();
- for(const [name,flag] of [['pixel.pcap','CTF{browser_pixel_evidence}'],['ipv6.pcap','CTF{ipv6_extension_evidence}']]){
+ for(const [name,flag] of [['pixel.pcap','CTF{browser_pixel_evidence}'],['ipv6.pcap','CTF{ipv6_extension_evidence}'],['frag4.pcap','CTF{ipv4_fragment_recovered}'],['frag6.pcap','CTF{ipv6_fragment_recovered}']]){
    await page.locator('#capture').setInputFiles(path.join(fixtureDir,name));
    await page.locator('#start').click();
    await page.locator('#case-state').filter({hasText:/^(COMPLETE|FAILED)$/}).waitFor({timeout:180000});
@@ -51,11 +51,16 @@ try{
    await page.locator('.case-delete').first().click();
  }
  await page.locator('[data-mode=dfir]').click();
- await page.locator('#capture').setInputFiles(capture);
+ await page.locator('#capture').setInputFiles(path.join(fixtureDir,'coverage.pcap'));
  await page.locator('#start').click();
  await page.locator('#case-state').filter({hasText:/^(COMPLETE|FAILED)$/}).waitFor({timeout:180000});
  assert.equal(await page.locator('#case-state').textContent(),'COMPLETE',await page.locator('#output').innerText());
  assert.match(await page.locator('#output').innerText(),/Evidence SHA-256/);
+ await page.getByRole('button',{name:'Coverage',exact:true}).click();
+ assert.match(await page.locator('#output').innerText(),/arp/);
+ assert.match(await page.locator('#output').innerText(),/Split HTTP headers/);
+ await page.getByRole('button',{name:'Grouped findings',exact:true}).click();
+ assert.match(await page.locator('#output').innerText(),/HTTP_REPEATED_POST/);
  assert.deepEqual(unexpected,[]);
- console.log('Browser CTF + DFIR + PNG LSB + IPv6 extension passed; no API, upload, or third-party requests observed.');
+ console.log('Browser CTF + DFIR + PNG LSB + IPv6 extension + IPv4/IPv6 fragments + split HTTP + coverage/grouped findings passed; no API, upload, or third-party requests observed.');
 }finally{await browser.close();await new Promise(r=>server.close(r));await fs.rm(fixtureDir,{recursive:true,force:true})}
