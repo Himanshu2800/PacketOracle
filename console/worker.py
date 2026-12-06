@@ -42,6 +42,7 @@ def native_dfir(path, out, opts):
     before=fingerprint(path); decoder=NativeDecoder(); http=SplitHTTP()
     observations = CaptureObservations()
     ftp = FTPUploads()
+    intel = Intel.load(path.parent / 'intel.json') if opts.get('intel') else None
     def rows():
         for frame,ts,link,data,context in records(path,with_context=True):
             p=decoder.feed(frame,ts,link,data,context)
@@ -59,6 +60,7 @@ def native_dfir(path, out, opts):
                 if hit:
                     meta,frames,stamp=hit
                     r.update(http_request=meta,frame=frames[0],http_frames=frames,http_time=stamp)
+            if intel: intel.observe(p)
             if tracker: tracker.observe(dict(r,transport_payload=p.data,tcp_seq=p.seq,tcp_flags=p.flags))
             yield r
     flows=build_flows(rows(),100000)
@@ -67,7 +69,6 @@ def native_dfir(path, out, opts):
     analyzed=detect_cross_flow_patterns(analyze_behaviors(extract_flow_features(flows),cfg),cfg)
     mark_executable_downloads(analyzed, observations.attachments)
     ftp.mark_findings(analyzed)
-    intel=Intel.load(path.parent/'intel.json') if opts.get('intel') else None
     matches=intel.enrich(analyzed) if intel else []
     report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
                         sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=bool(intel))
@@ -80,6 +81,7 @@ def native_dfir(path, out, opts):
     if other:report['warnings'].append(f'{other} frames were unsupported, protected, invalid or truncated; see coverage reasons.')
     if http.evicted:report['warnings'].append('Split HTTP header buffer limit reached; stream coverage may be incomplete.')
     report['coverage_note']='No findings does not prove safety. Native HTTP detection handles complete request headers and bounded contiguous split headers; out-of-order gaps, encrypted traffic, chunked bodies and evasive traffic can be missed. Short-flow correlation uses overlapping start-time windows. Reputation requires a supplied feed.'
+    if intel and intel.observation_limit_reached:report['warnings'].append('IOC network name tracking reached its evidence limit.')
     if ftp.limited:report['warnings'].append('FTP transfer tracking reached its evidence limit.')
     report['capture_observations'] = observations.report(cfg)
     report['incidents'] = correlate_incidents(report['timeline'])

@@ -1,4 +1,4 @@
-"""Offline, operator-supplied exact IP/CIDR and HTTP Host indicators; no external requests."""
+"""Offline, operator-supplied exact IP/CIDR and domain indicators; no external requests."""
 import ipaddress
 import json
 from pathlib import Path
@@ -12,6 +12,8 @@ class Intel:
             raise ValueError('IOC feed must be a JSON list of at most 10000 entries')
         self.index = {}
         self.domains = {}
+        self.network_observations = {}
+        self.observation_limit_reached = False
         for item in entries:
             if not isinstance(item, dict) or not isinstance(item.get('indicator'), str):
                 raise ValueError('Each IOC requires an indicator string')
@@ -45,6 +47,23 @@ class Intel:
                     break
         return matches[:20]
 
+    def observe(self, packet):
+        if not self.domains:
+            return
+        from core.network_names import packet_names
+        for role, name in packet_names(packet):
+            if name not in self.domains:
+                continue
+            key = (packet.src, packet.dst, packet.sport, packet.dport, packet.proto)
+            if key not in self.network_observations and len(self.network_observations) >= 10000:
+                self.observation_limit_reached = True
+                continue
+            observations = self.network_observations.setdefault(key, {})
+            if (role, name) not in observations and len(observations) >= 8:
+                self.observation_limit_reached = True
+                continue
+            observations.setdefault((role, name), list(packet.frames or (packet.frame,)))
+
     def enrich(self, flows):
         cache = {}
         matched = []
@@ -62,6 +81,14 @@ class Intel:
                     if req['frame'] is not None: metrics['evidence_frame']=req['frame']
                     if req.get('frames'):metrics['evidence_frames']=req['frames']
                     mark(data,'IOC_DOMAIN_MATCH',.8,metrics)
+            for (role, name), frames in self.network_observations.get(key, {}).items():
+                entries = self.domains[name][:20]
+                hits.extend({'role':role, 'host':name, 'evidence_frames':frames, **entry}
+                            for entry in entries)
+                mark(data, 'IOC_NETWORK_NAME_MATCH', .70, {
+                    'host':name, 'observation':role, 'evidence_frames':frames,
+                    'indicator_sources':sorted({entry['source'] for entry in entries}),
+                })
             if hits:
                 data['intel_matches'] = hits
                 matched.append({'source':key[0], 'destination':key[1], 'source_port':key[2], 'destination_port':key[3],
