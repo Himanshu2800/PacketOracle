@@ -4,10 +4,10 @@ from dataclasses import dataclass
 
 @dataclass
 class Packet:
-    frame:int; timestamp:float; src:str; dst:str; proto:str; sport:int; dport:int; data:bytes; seq:int=0; group:int=0; kind:int=0; flags:int=0
+    frame:int; timestamp:float; src:str; dst:str; proto:str; sport:int; dport:int; data:bytes; seq:int=0; group:int=0; kind:int=0; flags:int=0; frames:tuple=(); wire_bytes:int=0; scope:tuple=()
 
 
-def records(path, max_frames=200000, max_bytes=128*1024**2):
+def records(path, max_frames=200000, max_bytes=128*1024**2, with_context=False):
     if path.stat().st_size > max_bytes: raise ValueError('Capture exceeds input limit')
     with path.open('rb') as f:
         magic=f.read(4); f.seek(0)
@@ -25,16 +25,17 @@ def records(path, max_frames=200000, max_bytes=128*1024**2):
                 if len(data)!=n: raise ValueError('Truncated packet')
                 count+=1
                 if count>max_frames: raise ValueError('Frame limit exceeded')
-                yield count,sec+sub/scale,link,data
+                row=(count,sec+sub/scale,link,data)
+                yield (*row, (0,0)) if with_context else row
         elif magic==b'\x0a\x0d\x0d\x0a':
-            e='<'; interfaces=[]
+            e='<'; interfaces=[]; section=0
             while (h:=f.read(8)):
                 if len(h)!=8: raise ValueError('Truncated PCAPNG block')
                 if h[:4]==magic:
                     bom=f.read(4)
                     e={b'\x4d\x3c\x2b\x1a':'<',b'\x1a\x2b\x3c\x4d':'>'}.get(bom)
                     if not e: raise ValueError('Invalid byte order')
-                    f.seek(-4,1); interfaces=[]
+                    f.seek(-4,1); interfaces=[]; section+=1
                 typ,n=struct.unpack(e+'II',h)
                 if n<12 or n%4 or n>4*1024**2: raise ValueError('Invalid block length')
                 b=f.read(n-8)
@@ -56,7 +57,8 @@ def records(path, max_frames=200000, max_bytes=128*1024**2):
                     if idx>=len(interfaces) or n>len(b)-20: raise ValueError('Invalid packet interface/length')
                     link,scale=interfaces[idx]; count+=1
                     if count>max_frames: raise ValueError('Frame limit exceeded')
-                    yield count,((hi<<32)|lo)/scale,link,b[20:20+n]
+                    row=(count,((hi<<32)|lo)/scale,link,b[20:20+n])
+                    yield (*row, (section,idx)) if with_context else row
                 elif typ in (2,3): raise ValueError('Unsupported legacy PCAPNG packet block; convert using editcap')
         else: raise ValueError('Unsupported capture format')
 
@@ -115,4 +117,5 @@ def parse(frame,ts,link,b):
     elif proto in (1,58) and len(b)>=8 and b[0] in (0,8,128,129):
         ident,seq=struct.unpack_from('!HH',b,4)
         return Packet(frame,ts,src,dst,'ICMP' if proto==1 else 'ICMPv6',0,0,b[8:],seq=seq,group=ident,kind=b[0])
+    if proto in (6,17):return None # malformed or truncated transport header
     return Packet(frame,ts,src,dst,'OTHER',0,0,b'')

@@ -36,5 +36,5 @@ def build_flows(parsed_packets, max_flows=100_000):
         if meta and len(f['http_requests']) < 8:
             signature = (meta['host'], meta['method'], meta['version'])
             if not any((m['host'],m['method'],m['version']) == signature for m in f['http_requests']):
-                f['http_requests'].append({**meta, 'time': t, 'frame': pkt.get('frame')})
+                f['http_requests'].append({**meta, 'time': pkt.get('http_time',t), 'frame': pkt.get('frame'), 'frames': pkt.get('http_frames') or ([pkt['frame']] if pkt.get('frame') is not None else [])})
     return flows

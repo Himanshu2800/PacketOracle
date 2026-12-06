@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import unquote_to_bytes
 from .capture import records,parse
 from .header_channels import HeaderChannels
+from .native_decode import NativeDecoder
 
 FLAG=rb'(?i)(?:picoctf|flag|ctf|htb|thm|hq[0-9]{0,6}|epicctf|academy)\{[^{}\x00-\x1f\x7f]{1,200}\}'
 MAX_BLOB=2*1024*1024
@@ -87,7 +88,7 @@ def reassemble(items):
             if data:yield bytes(data),frames
             data=bytearray();frames=[];end=start
         skip=max(0,end-start)
-        if skip<len(p.data):data.extend(p.data[skip:]);frames.append(p.frame);end=start+len(p.data)
+        if skip<len(p.data):data.extend(p.data[skip:]);frames.extend(p.frames or (p.frame,));end=start+len(p.data)
     if data:yield bytes(data),frames
 
 def dns_questions(data):
@@ -147,25 +148,25 @@ def analyze(path,question=None,prefix=None,max_frames=200000,artifact_dir=None,t
                 except FileExistsError: warnings.append('Artifact already exists: '+name)
     from .wireless import Wireless
     wireless=Wireless()
-    headers=HeaderChannels()
+    headers=HeaderChannels(); decoder=NativeDecoder()
     count=0
     before=hashlib.sha256(path.read_bytes()).hexdigest() if path.stat().st_size<=128*1024**2 else None
     if before is None:raise ValueError('Capture exceeds input limit')
-    for frame,ts,link,b in records(path,max_frames):
-        count=frame; frag=headers.observe(frame,link,b); ip=wireless.observe(frame,link,b); p=parse(frame,ts,101,ip) if ip else parse(frame,ts,link,b)
-        if not p:
-            stats['IPV4_FRAGMENT' if frag else 'WIFI' if link in (105,127) else 'UNPARSED']+=1;continue
-        stats[p.proto]+=1;hosts.update((p.src,p.dst));packets.append((frame,p.src,p.dst,p.proto,p.sport,p.dport))
+    for frame,ts,link,b,context in records(path,max_frames,with_context=True):
+        count=frame; headers.observe(frame,link,b); wireless.observe(frame,link,b)
+        p=decoder.feed(frame,ts,link,b,context)
+        if not p:continue
+        stats[p.proto]+=len(p.frames);hosts.update((p.src,p.dst));packets.extend((f,p.src,p.dst,p.proto,p.sport,p.dport) for f in p.frames)
         if not p.data:continue
         if used+len(p.data)>payload_budget:budget_hit=True;continue
-        used+=len(p.data);add(p.data,[frame],'packet payload')
+        used+=len(p.data);add(p.data,p.frames,'reassembled IP payload' if len(p.frames)>1 else 'packet payload')
         if p.proto=='TCP':streams[(p.src,p.dst,p.sport,p.dport)].append(p)
         if p.proto in ('ICMP','ICMPv6') and p.kind in (8,128):icmp[(p.src,p.dst,p.group)].append(p)
         if p.proto=='UDP' and (p.sport==53 or p.dport==53):
             for labels in dns_questions(p.data):
-                name=b'.'.join(labels).decode('ascii','replace');domains.setdefault(name,[]).append(frame)
-                add(b'.'.join(labels),[frame],'DNS name')
-                if len(labels)>=3:dns_parts[(p.src,p.dst,tuple(labels[-2:]))].append((labels[0],frame))
+                name=b'.'.join(labels).decode('ascii','replace');domains.setdefault(name,[]).extend(p.frames)
+                add(b'.'.join(labels),p.frames,'DNS name')
+                if len(labels)>=3:dns_parts[(p.src,p.dst,tuple(labels[-2:]))].append((labels[0],p.frames))
     if budget_hit:warnings.append('Payload budget exceeded; scan incomplete')
     if len(blobs)>=4096:warnings.append('Candidate blob cap reached; scan incomplete')
     for key,items in streams.items():
@@ -182,8 +183,8 @@ def analyze(path,question=None,prefix=None,max_frames=200000,artifact_dir=None,t
     for key,items in icmp.items():
         order={}
         for p in items:order.setdefault(p.seq,p)
-        ordered=[order[k] for k in sorted(order)];add(b''.join(p.data for p in ordered),[p.frame for p in ordered],'ICMP echo payload sequence')
-    for key,items in dns_parts.items():add(b''.join(v for v,_ in items),[f for _,f in items],'DNS first-label concatenation')
+        ordered=[order[k] for k in sorted(order)];add(b''.join(p.data for p in ordered),[f for p in ordered for f in (p.frames or (p.frame,))],'ICMP echo payload sequence')
+    for key,items in dns_parts.items():add(b''.join(v for v,_ in items),[f for _,fs in items for f in fs],'DNS first-label concatenation')
     for key,items in posts.items():
         decoded=[]
         for target,body,frames in sorted(items,key=lambda v:min(v[2])):
@@ -227,10 +228,14 @@ def analyze(path,question=None,prefix=None,max_frames=200000,artifact_dir=None,t
         found.setdefault(candidate['value'],candidate)
     if headers.truncated:warnings.append('Fragment header analysis limit reached; scan incomplete')
     if blob_cap_hit or min(decode_budget)<=0:warnings.append('Blob or decode budget exceeded; scan incomplete')
-    if stats['IPV4_FRAGMENT']:warnings.append(f"{stats['IPV4_FRAGMENT']} IPv4 fragments inspected for header covert channels; fragmented transport payloads were not reassembled.")
-    if stats['UNPARSED']:warnings.append('Some frames were unsupported or truncated; answers may be incomplete')
+    coverage=decoder.finish()
+    for reason,n in coverage['skipped_reasons'].items():
+        label='IPV4_FRAGMENT' if reason.startswith('ipv4_fragment') else 'IPV6_FRAGMENT' if reason.startswith('ipv6_fragment') else 'ARP' if reason=='arp' else 'WIFI' if reason.startswith('wifi_') else 'UNPARSED'
+        stats[label]+=n
+    if stats['IPV4_FRAGMENT'] or stats['IPV6_FRAGMENT']:warnings.append('Some fragment payloads were not reassembled (missing, invalid, conflicting or over budget); IPv4 header-channel evidence is analyzed independently.')
+    if stats['UNPARSED']:warnings.append('Some frames were unsupported or truncated; see capture coverage for reasons.')
     if hashlib.sha256(path.read_bytes()).hexdigest()!=before:raise ValueError('Capture changed during analysis')
-    report=dict(capture=path.name,sha256=before,frames=count,protocol_counts=dict(stats),hosts=sorted(hosts),dns=[dict(name=k,frames=v) for k,v in domains.items()],http_requests=requests,artifacts=artifacts,flags=list(found.values()),warnings=warnings,wireless=wireless.report())
+    report=dict(capture=path.name,sha256=before,frames=count,protocol_counts=dict(stats),capture_coverage=coverage,hosts=sorted(hosts),dns=[dict(name=k,frames=v) for k,v in domains.items()],http_requests=requests,artifacts=artifacts,flags=list(found.values()),warnings=warnings,wireless=wireless.report())
     report['answer']=answer(report,question,packets)
     if warnings:report['answer']['incomplete']=True
     return report
@@ -243,7 +248,7 @@ def answer(r,q,packets):
         entries=[x for x in r['wireless']['networks'] if x[field] not in (None,'')]
         values=list(dict.fromkeys(str(x[field]) for x in entries));frames=sorted({f for x in entries for f in x['frames']});method='802.11 beacon/probe-response advertised metadata'
     elif 'flag' in q or q.rstrip('?.!') in flag_requests:
-        values=[f['value'] for f in r['flags']];frames=sorted({i for f in r['flags'] for i in f['frames']});method='flag pattern, bounded decoding and fragment header analysis'
+        values=[f['value'] for f in r['flags']];frames=sorted({i for f in r['flags'] for i in f['frames']});method='flag pattern, bounded decoding, IP reconstruction and fragment header analysis'
     elif ('how many' in q or 'count' in q or 'number of' in q) and ('host' in q or 'ip address' in q):values=[str(len(r['hosts']))];frames=[p[0] for p in packets];method='unique parsed IP endpoints'
     elif ('how many' in q or 'count' in q or 'number of' in q) and ('packet' in q or 'frame' in q):values=[str(r['frames'])];method='capture record count'
     elif 'domain' in q or 'dns name' in q:values=[d['name'] for d in r['dns']];frames=sorted({i for d in r['dns'] for i in d['frames']});method='DNS question parsing'
@@ -251,7 +256,7 @@ def answer(r,q,packets):
         values=list(dict.fromkeys(x['target'].split('?',1)[0].rsplit('/',1)[-1] for x in r['http_requests'] if x['method']=='GET' and '.' in x['target'].rsplit('/',1)[-1]));frames=sorted({i for x in r['http_requests'] for i in x['frames']});method='HTTP GET target (not proof of completed transfer)'
     elif 'http' in q and ('path' in q or 'url' in q or 'request' in q):values=list(dict.fromkeys(x['target'] for x in r['http_requests']));frames=sorted({i for x in r['http_requests'] for i in x['frames']});method='HTTP request line'
     elif 'protocol' in q and 'most' in q:
-        c={k:v for k,v in r['protocol_counts'].items() if k not in ('UNPARSED','OTHER','IPV4_FRAGMENT')}
+        c={k:v for k,v in r['protocol_counts'].items() if k not in ('UNPARSED','OTHER','IPV4_FRAGMENT','IPV6_FRAGMENT','ARP','WIFI')}
         if c:values=[k for k,v in c.items() if v==max(c.values())];method='parsed protocol counts'
     elif 'port scan' in q:
         by=defaultdict(set); ev=defaultdict(list)

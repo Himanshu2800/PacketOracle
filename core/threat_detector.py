@@ -143,6 +143,7 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
                 for data, req in group.values():
                     metrics={'http_host':host,'distinct_directional_flows':len(group),'window_seconds':cfg.window_seconds,'request_time':req['time']}
                     if req['frame'] is not None: metrics['evidence_frame']=req['frame']
+                    if req.get('frames'):metrics['evidence_frames']=req['frames']
                     mark(data,'HTTP_REPEATED_POST',.65,metrics)
         for group in scans.values():
             targets = len({(k[1], k[3]) for k, _ in group})

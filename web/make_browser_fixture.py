@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from ctf.generate_fixtures import pcap, packet
 from ctf.capture import parse
+from ctf.protocol_fixtures import fragments,arp,split_http_flows
 
 def chunk(tag, body):
     return struct.pack('!I',len(body))+tag+body+struct.pack('!I',zlib.crc32(tag+body)&0xffffffff)
@@ -29,5 +30,8 @@ def main(root):
     parsed=parse(1,1700000000,1,bytes(raw))
     assert parsed and parsed.proto=='UDP' and parsed.data==b'CTF{ipv6_extension_evidence}', 'Invalid IPv6 regression fixture'
     pcap(root/'ipv6.pcap',[bytes(raw)])
+    pcap(root/'frag4.pcap',fragments(b'CTF{ipv4_fragment_recovered}')[::-1])
+    pcap(root/'frag6.pcap',fragments(b'CTF{ipv6_fragment_recovered}',True)[::-1])
+    pcap(root/'coverage.pcap',split_http_flows()+[arp()])
 
 if __name__=='__main__':main(Path(sys.argv[1]))
