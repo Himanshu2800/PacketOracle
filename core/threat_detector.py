@@ -47,6 +47,7 @@ class DetectionConfig:
 
 
 RULES = {
+    'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
     'IOC_IP_MATCH': ('medium', None, 'A flow endpoint exactly matches an operator-supplied IP indicator; verify indicator context'),
     'IOC_NETWORK_NAME_MATCH': ('medium', None, 'An operator-supplied domain matched a DNS query or visible TLS server name'),
     'FTP_OUTBOUND_UPLOAD': ('medium', 'T1048.003', 'A public FTP server acknowledged an outbound STOR transfer; authorized uploads can match'),
