@@ -54,10 +54,28 @@ class OutboundActivityTests(unittest.TestCase):
         observations, episodes = activity.summarize(flows, DetectionConfig())
         self.assertEqual(len(observations['recon_clusters']), 1)
         self.assertEqual(episodes[0]['outbound_payload_bytes'], 60014)
-        self.assertTrue(episodes[0]['marker_observed'])
+        self.assertFalse(episodes[0]['directional_sequence'])
         for item in flows.values():
             self.assertEqual([f['rule'] for f in item['findings']],
                              ['DIRECT_TCP_ACTIVITY', 'DIRECT_TCP_UPLOAD_AFTER_RECON'])
+
+    def test_behavioral_incident_needs_neither_signature_nor_recon_domains(self):
+        for include_second_upload in (True, False):
+            activity = OutboundActivity()
+            flows = {}
+            for i, payload_bytes in enumerate([200, 30000] + ([30000] if include_second_upload else [])):
+                sport = 50000 + i
+                activity.observe(segment(1 + 2*i, 30*i, sport=sport), (), None)
+                activity.observe(segment(2 + 2*i, 30*i + 1, sport=sport, flags=24,
+                                         data=b'x' * payload_bytes), (), None)
+                flows[CLIENT, SERVER, sport, 7492, 'TCP'] = (flow() if i else dict(
+                    flow(), reverse_payload_bytes=300000, directional_byte_ratio=.01))
+            _, episodes = activity.summarize(flows, DetectionConfig())
+            self.assertEqual(bool(episodes), include_second_upload)
+            if episodes:
+                self.assertTrue(episodes[0]['directional_sequence'])
+                self.assertIsNone(episodes[0]['recon'])
+                self.assertEqual(episodes[0]['outbound_payload_bytes'], 60000)
 
     def test_periodic_resets_across_default_window_boundaries(self):
         activity = OutboundActivity()

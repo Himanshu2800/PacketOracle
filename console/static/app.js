@@ -64,7 +64,7 @@ function renderIncidents(root, incidents){
   const section=node('section',undefined,'answer');
   section.append(node('strong',incident.title),
    node('p',`${incident.severity.toUpperCase()} · Score ${incident.score} · ${incident.source} · ${incident.http_host??incident.destination}`),
-   node('p',incident.recon ? `${incident.observed_outbound_payload_bytes.toLocaleString()} observed outbound payload bytes · ${incident.unique_flow_count} related flows` : `${incident.callback_flow_count.toLocaleString()} callback flows, including ${incident.periodic_flow_count.toLocaleString()} periodic flows`),
+   node('p',incident.observed_outbound_payload_bytes!==undefined ? `${incident.observed_outbound_payload_bytes.toLocaleString()} observed outbound payload bytes · ${incident.unique_flow_count} related flows` : `${incident.callback_flow_count.toLocaleString()} callback flows, including ${incident.periodic_flow_count.toLocaleString()} periodic flows`),
    node('p',`Candidate ATT&CK techniques ${incident.candidate_attack_techniques.join(', ')}`));
   if(incident.recon)section.append(node('p',`Lookup services ${incident.recon.services.join(', ')} · Frames ${incident.recon.evidence_frames.join(', ')}`));
   if(incident.downloads)section.append(table(['Download','Response frames','Magic','Content-Type','User-Agent'],

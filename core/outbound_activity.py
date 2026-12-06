@@ -17,6 +17,9 @@ HTTP_START = re.compile(rb'^(?:GET|POST|HEAD|PUT|DELETE|OPTIONS|PATCH|CONNECT) |
 LIMIT = 10000
 RECON_SECONDS = 120
 UPLOAD_BYTES = 50 * 1024
+FOLLOWUP_SECONDS = 600
+SUSTAINED_SECONDS = 120
+LARGE_PAYLOAD_BYTES = 256 * 1024
 
 
 def dns_answer_addresses(payload):
@@ -174,32 +177,49 @@ class OutboundActivity:
                            observed_inbound_payload_bytes=flow.get('reverse_payload_bytes', 0),
                            prior_dns_answer_observed=False, marker_frames=conn['markers'],
                            evidence_frames=sorted({conn['frame'], *conn['markers']}))
-            total_payload = conn['payload'] + flow.get('reverse_payload_bytes', 0)
-            if (conn['markers'] or total_payload >= 256 * 1024
-                    or (flow['duration'] >= 120 and total_payload >= 16 * 1024)):
-                mark(flow, 'DIRECT_TCP_ACTIVITY', .70 if conn['markers'] else .55, metrics)
-            recon = first_recon.get((scope, client))
-            if recon and 0 <= conn['start'] - recon['start_time'] <= 600:
-                families[(scope, client, dst, port)].append((key, conn['payload'], metrics))
+            inbound = metrics['observed_inbound_payload_bytes']
+            total = conn['payload'] + inbound
+            if total >= LARGE_PAYLOAD_BYTES or (flow['duration'] >= SUSTAINED_SECONDS and total >= 16 * 1024):
+                mark(flow, 'DIRECT_TCP_ACTIVITY', .65 if total >= LARGE_PAYLOAD_BYTES else .55, metrics)
+            families[(scope, client, dst, port)].append((key, conn['start'], metrics))
 
         episodes = []
         for (scope, client, dst, port), group in families.items():
-            if not any(any(f['rule'] == 'DIRECT_TCP_ACTIVITY' for f in flows[key]['findings'])
-                       for key, _, _ in group):
+            group.sort(key=lambda item: item[1])
+            recon = first_recon.get((scope, client))
+            uploads = [item for item in group if flows[item[0]]['directional_byte_ratio'] >= .80]
+            anchor = next((item for item in group
+                           if item[2]['duration_seconds'] >= SUSTAINED_SECONDS
+                           and item[2]['observed_inbound_payload_bytes'] >= LARGE_PAYLOAD_BYTES
+                           and item[2]['observed_inbound_payload_bytes'] >= 4 * item[2]['observed_outbound_payload_bytes']), None)
+            followups = [item for item in uploads if anchor and 0 < item[1] - anchor[1] <= FOLLOWUP_SECONDS]
+            high = (len(followups) >= 2
+                    and sum(item[2]['observed_outbound_payload_bytes'] for item in followups) >= UPLOAD_BYTES)
+            if high:
+                uploads = followups
+                members = [anchor, *uploads]
+                start = anchor[1]
+            elif recon:
+                start = recon['start_time']
+                members = [item for item in group if 0 <= item[1] - start <= FOLLOWUP_SECONDS]
+                uploads = [item for item in uploads if 0 <= item[1] - start <= FOLLOWUP_SECONDS]
+                if not any(any(f['rule'] == 'DIRECT_TCP_ACTIVITY' for f in flows[key]['findings'])
+                           for key, _, _ in members):
+                    continue
+            else:
                 continue
-            # Require the payload-bearing upload flows themselves to favor outbound bytes.
-            uploads = [(key, count, m) for key, count, m in group if flows[key]['directional_byte_ratio'] >= .80]
-            outbound = sum(count for _, count, _ in uploads)
+            outbound = sum(item[2]['observed_outbound_payload_bytes'] for item in uploads)
             if outbound < UPLOAD_BYTES:
                 continue
+            related_recon = recon if recon and abs(start - recon['start_time']) <= RECON_SECONDS else None
+            rule = 'DIRECT_TCP_FOLLOWUP_UPLOAD' if high else 'DIRECT_TCP_UPLOAD_AFTER_RECON'
             for key, _, metrics in uploads:
-                mark(flows[key], 'DIRECT_TCP_UPLOAD_AFTER_RECON', .70,
-                     dict(metrics, aggregate_observed_upload_bytes=outbound,
-                          upload_flow_count=len(uploads)))
+                mark(flows[key], rule, .70,
+                     dict(metrics, aggregate_observed_upload_bytes=outbound, upload_flow_count=len(uploads)))
             episodes.append(dict(source=client, destination=dst, destination_port=port,
-                recon=first_recon[scope, client], outbound_payload_bytes=outbound,
-                marker_observed=any(metrics['marker_frames'] for _, _, metrics in group),
-                flow_keys=[key for key, _, _ in group]))
+                start_time=min(start, related_recon['start_time']) if related_recon else start,
+                recon=related_recon, outbound_payload_bytes=outbound, directional_sequence=high,
+                flow_keys=[key for key, _, _ in members]))
         for (_, _, _, port), group in reconnects.items():
             group.sort()
             if len(group) < 6:
@@ -234,18 +254,19 @@ def outbound_incidents(timeline, episodes, services):
         identifiers = sorted(e['finding_id'] for e in members)
         recon = episode['recon']
         result.append(dict(incident_id=sha256(''.join(identifiers).encode()).hexdigest(),
-            severity='high' if episode['marker_observed'] else 'medium',
-            score=.80 if episode['marker_observed'] else .65,
-            title='IP/geolocation lookups and direct TCP transfers',
+            severity='high' if episode['directional_sequence'] else 'medium',
+            score=.80 if episode['directional_sequence'] else .65,
+            title='Inbound-dominant TCP session followed by outbound transfers' if episode['directional_sequence']
+                  else 'IP/geolocation lookups and direct TCP transfers',
             source=episode['source'], destination=episode['destination'],
             destination_port=episode['destination_port'],
-            candidate_attack_techniques=['T1016.001', 'T1095', 'T1041'],
-            first_utc=datetime.fromtimestamp(recon['start_time'], timezone.utc).isoformat(),
+            candidate_attack_techniques=(['T1016.001'] if recon else []) + ['T1095', 'T1041'],
+            first_utc=datetime.fromtimestamp(episode['start_time'], timezone.utc).isoformat(),
             last_utc=max(e['end_utc'] for e in members), unique_flow_count=len(members),
             sample_flow_finding_ids=identifiers[:10], recon=recon,
             observed_outbound_payload_bytes=episode['outbound_payload_bytes'],
             service_contacts=[contact for contact in services if contact['client'] == episode['source']
-                and 0 <= contact['start_time'] - recon['start_time'] <= 600][:10],
+                and 0 <= contact['start_time'] - episode['start_time'] <= FOLLOWUP_SECONDS][:10],
             evidence_frames=sorted({n for e in members for f in e['findings']
                                     for n in f['metrics'].get('evidence_frames', [])})))
     return result
