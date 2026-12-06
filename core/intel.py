@@ -50,11 +50,11 @@ class Intel:
                     break
         return matches[:20]
 
-    def observe(self, packet):
+    def observe(self, packet, names=None):
         if not self.domains:
             return
         from core.network_names import packet_names
-        for role, name in packet_names(packet):
+        for role, name in packet_names(packet) if names is None else names:
             if name not in self.domains:
                 continue
             key = (packet.src, packet.dst, packet.sport, packet.dport, packet.proto)

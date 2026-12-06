@@ -39,9 +39,12 @@ def native_dfir(path, out, opts):
     from core.triage_groups import correlate_incidents, group_findings, mark_executable_downloads
     from core.capture_observations import CaptureObservations
     from core.ftp_observations import FTPUploads
+    from core.network_names import packet_names
+    from core.tls_cadence import TLSCadence
     before=fingerprint(path); decoder=NativeDecoder(); http=SplitHTTP()
     observations = CaptureObservations()
     ftp = FTPUploads()
+    tls = TLSCadence()
     intel = Intel.load(path.parent / 'intel.json') if opts.get('intel') else None
     def rows():
         for frame,ts,link,data,context in records(path,with_context=True):
@@ -53,14 +56,18 @@ def native_dfir(path, out, opts):
                    dport=p.dport if p.proto in ('TCP','UDP') else None,protocol=p.proto,length=p.wire_bytes,
                    syn=bool(p.flags&2 and not p.flags&16),dns_length=dns)
             enrich_record(r,p.data,p.flags)
+            names = tuple(packet_names(p)) if intel or p.proto == 'TCP' else ()
             if p.proto=='TCP':
+                for role, name in names:
+                    if role == 'tls_sni':
+                        tls.observe(p, name)
                 hit=http.observe(p)
                 observations.observe(p, hit)
                 ftp.observe(p)
                 if hit:
                     meta,frames,stamp=hit
                     r.update(http_request=meta,frame=frames[0],http_frames=frames,http_time=stamp)
-            if intel: intel.observe(p)
+            if intel: intel.observe(p, names)
             if tracker: tracker.observe(dict(r,transport_payload=p.data,tcp_seq=p.seq,tcp_flags=p.flags))
             yield r
     flows=build_flows(rows(),100000)
@@ -69,6 +76,7 @@ def native_dfir(path, out, opts):
     analyzed=detect_cross_flow_patterns(analyze_behaviors(extract_flow_features(flows),cfg),cfg)
     mark_executable_downloads(analyzed, observations.attachments)
     ftp.mark_findings(analyzed)
+    tls.mark_findings(analyzed, cfg.beacon_max_cv)
     matches=intel.enrich(analyzed) if intel else []
     report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
                         sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=bool(intel))
@@ -82,6 +90,7 @@ def native_dfir(path, out, opts):
     if http.evicted:report['warnings'].append('Split HTTP header buffer limit reached; stream coverage may be incomplete.')
     report['coverage_note']='No findings does not prove safety. Native HTTP detection handles complete request headers and bounded contiguous split headers; out-of-order gaps, encrypted traffic, chunked bodies and evasive traffic can be missed. Short-flow correlation uses overlapping start-time windows. Reputation requires a supplied feed.'
     if intel and intel.observation_limit_reached:report['warnings'].append('IOC network name tracking reached its evidence limit.')
+    if tls.limited:report['warnings'].append('TLS cadence tracking reached its evidence limit.')
     if ftp.limited:report['warnings'].append('FTP transfer tracking reached its evidence limit.')
     report['capture_observations'] = observations.report(cfg)
     report['incidents'] = correlate_incidents(report['timeline'])

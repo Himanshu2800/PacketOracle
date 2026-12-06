@@ -33,7 +33,7 @@ function alertTable(rows){
   rows.map(a=>[(a.findings||[]).map(f=>f.rule),`${a.source}:${a.source_port??'N/A'} -> ${a.destination}:${a.destination_port??'N/A'}`,
    a.protocol,(a.findings||[]).map(f=>f.severity),(a.findings||[]).map(f=>{
     const m=f.metrics||{};
-    return [f.reason,m.http_host,f.candidate_attack_technique,m.filename,
+    return [f.reason,m.http_host||m.tls_server_name,f.candidate_attack_technique,m.filename,
      m.response_frames?.length?`Response frames ${m.response_frames.join(', ')}`:null,
      m.evidence_frame?`Frame ${m.evidence_frame}`:null].filter(Boolean).join(' | ');
    })]));
