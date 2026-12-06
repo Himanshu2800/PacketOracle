@@ -49,7 +49,7 @@ class DetectionConfig:
 RULES = {
     'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
     'IOC_IP_MATCH': ('medium', None, 'A flow endpoint exactly matches an operator-supplied IP indicator; verify indicator context'),
-    'IOC_NETWORK_NAME_MATCH': ('medium', None, 'An operator-supplied domain matched a DNS query or visible TLS server name'),
+    'IOC_NETWORK_NAME_MATCH': ('medium', None, 'A threat intelligence domain matched a DNS query or visible TLS server name'),
     'FTP_OUTBOUND_UPLOAD': ('medium', 'T1048.003', 'A public FTP server acknowledged an outbound STOR transfer; authorized uploads can match'),
     'HTTP_EXECUTABLE_DOWNLOAD': ('medium', 'T1105', 'HTTP attachment declares an EXE and its response body starts with MZ; execution and complete transfer are unverified'),
     'TCP_SYN_FLOOD': ('medium', None, 'High rate of SYN starts without observed reverse SYN-ACK; incomplete capture or retransmission possible'),
@@ -66,7 +66,7 @@ RULES = {
     'POSSIBLE_AGGREGATE_EXFIL': ('medium', None, 'Large asymmetric outbound traffic spread across multiple short flows; legitimate uploads possible'),
     'HTTP_PERIODIC_POST': ('medium', 'T1071.001', 'Regular cleartext HTTP/1.0 POSTs across outbound connections over multiple minutes; scheduled clients possible'),
     'HTTP_REPEATED_POST': ('medium', 'T1071.001', 'Repeated cleartext HTTP/1.0 POSTs across distinct outbound flows to the same host; possible automated callback, benign clients possible'),
-    'IOC_DOMAIN_MATCH': ('high', None, 'Observed HTTP Host matches an operator-supplied domain indicator; verify feed provenance and context'),
+    'IOC_DOMAIN_MATCH': ('high', None, 'Observed HTTP Host matches a threat intelligence domain indicator; verify feed provenance and context'),
     'ICMP_FLOOD': ('high', None, 'Elevated ICMP packet rate'),
     'FLOOD': ('medium', None, 'High directional packet rate without evidence of a two-way TCP exchange'),
     'DDOS': ('high', 'T1498', 'Multiple sources with high aggregate rate to one destination'),
