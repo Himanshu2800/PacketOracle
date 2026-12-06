@@ -1,0 +1,25 @@
+name: PCAP triage tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -r requirements.txt -r requirements-ctf.txt -r requirements-gui.txt httpx
+      - run: python -m compileall -q main.py core tools ctf live console
+      - run: python -m unittest discover -s tests -v
+      - run: python -m tools.benchmark --synthetic 10000 -o /tmp/benchmark.json
+      - run: python -m tools.generate_fixtures /tmp/pcap-fixtures
+      - run: python -m tools.benchmark --manifest /tmp/pcap-fixtures/manifest.json -o /tmp/pcap-validation.json
+      - run: python -c "import json; r=json.load(open('/tmp/pcap-validation.json')); assert r['metrics']['exact_capture_match_rate']==1.0, r"
+      - run: python -m ctf.benchmark validation/ctf/synthetic/manifest.json -o /tmp/ctf-benchmark.json

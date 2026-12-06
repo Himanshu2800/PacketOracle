@@ -1,0 +1,1 @@
+This standalone distribution uses the synthetic GUI demo as sample_capture.pcap. It is not the original repository capture. The corresponding example report lives at validation/demo-report.json (a separate synthetic dataset). No private challenge captures are redistributed here.

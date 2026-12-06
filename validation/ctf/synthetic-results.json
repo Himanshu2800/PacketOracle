@@ -1,0 +1,1329 @@
+{
+  "total": 45,
+  "passed": 45,
+  "categories": {
+    "plain": {
+      "total": 3,
+      "passed": 3
+    },
+    "base64": {
+      "total": 3,
+      "passed": 3
+    },
+    "base32": {
+      "total": 3,
+      "passed": 3
+    },
+    "hex": {
+      "total": 3,
+      "passed": 3
+    },
+    "binary": {
+      "total": 3,
+      "passed": 3
+    },
+    "rot13": {
+      "total": 3,
+      "passed": 3
+    },
+    "reverse": {
+      "total": 3,
+      "passed": 3
+    },
+    "nested": {
+      "total": 3,
+      "passed": 3
+    },
+    "gzip": {
+      "total": 3,
+      "passed": 3
+    },
+    "zip": {
+      "total": 3,
+      "passed": 3
+    },
+    "tcp_reorder": {
+      "total": 3,
+      "passed": 3
+    },
+    "icmp_sequence": {
+      "total": 3,
+      "passed": 3
+    },
+    "dns_chunks": {
+      "total": 3,
+      "passed": 3
+    },
+    "question": {
+      "total": 3,
+      "passed": 3
+    },
+    "negative": {
+      "total": 3,
+      "passed": 3
+    }
+  },
+  "cases": [
+    {
+      "id": "synthetic-01",
+      "category": "plain",
+      "expected": [
+        "CTF{27364oasn4m9v1vkky}"
+      ],
+      "actual": [
+        "CTF{27364oasn4m9v1vkky}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "2ec3bc2b931329f001c7f6a757d6b7f9efb53f693840672eeb62b458305c7a3e",
+      "evidence": [
+        {
+          "value": "CTF{27364oasn4m9v1vkky}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": []
+        }
+      ],
+      "seconds": 0.00111
+    },
+    {
+      "id": "synthetic-02",
+      "category": "base64",
+      "expected": [
+        "CTF{7g0sw9h7sl26q0qxha}"
+      ],
+      "actual": [
+        "CTF{7g0sw9h7sl26q0qxha}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "a703a0c4dc56a60ee906c1a49931f6974b69f3ecae1dbfe4ce8c561f1a4e91e4",
+      "evidence": [
+        {
+          "value": "CTF{7g0sw9h7sl26q0qxha}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "Base64 decode"
+          ]
+        }
+      ],
+      "seconds": 0.00048
+    },
+    {
+      "id": "synthetic-03",
+      "category": "base32",
+      "expected": [
+        "CTF{vxp27aracs6y2a4nhm}"
+      ],
+      "actual": [
+        "CTF{vxp27aracs6y2a4nhm}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "7dac2b25928006f29b4729a8e1eefe548826848432511db4398f102df4c32fc6",
+      "evidence": [
+        {
+          "value": "CTF{vxp27aracs6y2a4nhm}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "Base32 decode"
+          ]
+        }
+      ],
+      "seconds": 0.00046
+    },
+    {
+      "id": "synthetic-04",
+      "category": "hex",
+      "expected": [
+        "CTF{q36mp0bppgkfplxbye}"
+      ],
+      "actual": [
+        "CTF{q36mp0bppgkfplxbye}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "cfc53eff937c7d61e6b7f78ef61636cf15843b2f78b8c1090e66bfc3e1f8b4e9",
+      "evidence": [
+        {
+          "value": "CTF{q36mp0bppgkfplxbye}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "hex decode"
+          ]
+        }
+      ],
+      "seconds": 0.00052
+    },
+    {
+      "id": "synthetic-05",
+      "category": "binary",
+      "expected": [
+        "CTF{ht7n4bpk6ah3h1i2rb}"
+      ],
+      "actual": [
+        "CTF{ht7n4bpk6ah3h1i2rb}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "01ed3116d0dc0d7e195992d51608db9f23017474dba75c933b3a5c3498f132ac",
+      "evidence": [
+        {
+          "value": "CTF{ht7n4bpk6ah3h1i2rb}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "binary decode"
+          ]
+        }
+      ],
+      "seconds": 0.00087
+    },
+    {
+      "id": "synthetic-06",
+      "category": "rot13",
+      "expected": [
+        "CTF{iy8nkib1h44ty1uepv}"
+      ],
+      "actual": [
+        "CTF{iy8nkib1h44ty1uepv}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "2031864b380795efec04ad33d8e93b9714e46ccc57414cfe85d922ad1416fca1",
+      "evidence": [
+        {
+          "value": "CTF{iy8nkib1h44ty1uepv}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "ROT13"
+          ]
+        }
+      ],
+      "seconds": 0.00037
+    },
+    {
+      "id": "synthetic-07",
+      "category": "reverse",
+      "expected": [
+        "CTF{4hvlsttwocv3iss4sw}"
+      ],
+      "actual": [
+        "CTF{4hvlsttwocv3iss4sw}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "7351c76648dad5ae685b88b0615a9fc6a18a500bf662176b6b1ed4be867973c6",
+      "evidence": [
+        {
+          "value": "CTF{4hvlsttwocv3iss4sw}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "reverse"
+          ]
+        }
+      ],
+      "seconds": 0.00033
+    },
+    {
+      "id": "synthetic-08",
+      "category": "nested",
+      "expected": [
+        "CTF{d1j4ak28nx2zklhyl1}"
+      ],
+      "actual": [
+        "CTF{d1j4ak28nx2zklhyl1}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "5ec187766afea55e50237bc351b1d386bbcb443f4527d10febd40c8c6e945d8c",
+      "evidence": [
+        {
+          "value": "CTF{d1j4ak28nx2zklhyl1}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "Base64 decode",
+            "hex decode"
+          ]
+        }
+      ],
+      "seconds": 0.00044
+    },
+    {
+      "id": "synthetic-09",
+      "category": "gzip",
+      "expected": [
+        "CTF{ovdhgo8u77c3q65ohi}"
+      ],
+      "actual": [
+        "CTF{ovdhgo8u77c3q65ohi}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "e246550d3c65829c9ab06aa09e0fb7ece9c1f5f813689868709b4b4e87bde096",
+      "evidence": [
+        {
+          "value": "CTF{ovdhgo8u77c3q65ohi}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "decompress"
+          ]
+        }
+      ],
+      "seconds": 0.00037
+    },
+    {
+      "id": "synthetic-10",
+      "category": "zip",
+      "expected": [
+        "CTF{jgptw24y2hacjvk9rz}"
+      ],
+      "actual": [
+        "CTF{jgptw24y2hacjvk9rz}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "bfc9b9951795b086aedb4619dee5addc2964e5be22a0ac9e03e7588cb4c384f8",
+      "evidence": [
+        {
+          "value": "CTF{jgptw24y2hacjvk9rz}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "ZIP member note.txt"
+          ]
+        }
+      ],
+      "seconds": 0.00084
+    },
+    {
+      "id": "synthetic-11",
+      "category": "tcp_reorder",
+      "expected": [
+        "CTF{z6xwxomfa5hcqytbc2}"
+      ],
+      "actual": [
+        "CTF{z6xwxomfa5hcqytbc2}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2
+      ],
+      "pass_": true,
+      "sha256": "859d990d09b6dad6b210df9b1c877230f87aed842b5f35aa29f2c5be68388948",
+      "evidence": [
+        {
+          "value": "CTF{z6xwxomfa5hcqytbc2}",
+          "frames": [
+            1,
+            2
+          ],
+          "source": "TCP stream ('192.0.2.1', '198.51.100.2', 40000, 80)",
+          "transforms": []
+        }
+      ],
+      "seconds": 0.00056
+    },
+    {
+      "id": "synthetic-12",
+      "category": "icmp_sequence",
+      "expected": [
+        "CTF{81wn4de0x5qhor735q}"
+      ],
+      "actual": [
+        "CTF{81wn4de0x5qhor735q}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "pass_": true,
+      "sha256": "d98425ab70186253208306e899aa08cc32c7b7796d0c6f8a1d57e2baece0d87a",
+      "evidence": [
+        {
+          "value": "CTF{81wn4de0x5qhor735q}",
+          "frames": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "source": "ICMP echo payload sequence",
+          "transforms": []
+        }
+      ],
+      "seconds": 0.00054
+    },
+    {
+      "id": "synthetic-13",
+      "category": "dns_chunks",
+      "expected": [
+        "CTF{16u20040oa6iij74mo}"
+      ],
+      "actual": [
+        "CTF{16u20040oa6iij74mo}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "pass_": true,
+      "sha256": "ce453bd2a42a8b06a6401838bcc4140c993a40dbc2e7f6b3f0962fc94450171b",
+      "evidence": [
+        {
+          "value": "CTF{16u20040oa6iij74mo}",
+          "frames": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "source": "DNS first-label concatenation",
+          "transforms": [
+            "Base32 decode"
+          ]
+        }
+      ],
+      "seconds": 0.00099
+    },
+    {
+      "id": "synthetic-14",
+      "category": "question",
+      "expected": [
+        "vault.example"
+      ],
+      "actual": [
+        "vault.example"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "0e3e3c967700a92b4052c6cf7e1a0cdd9f8ff556c183995700c7d6bed21064dc",
+      "evidence": [],
+      "seconds": 0.00035
+    },
+    {
+      "id": "synthetic-15",
+      "category": "negative",
+      "expected": [],
+      "actual": [],
+      "status": "not_found",
+      "frames": [],
+      "pass_": true,
+      "sha256": "f524664065f81ca964a8c556e96d6143748f2d6a54228a11c4eabd3b33c2525a",
+      "evidence": [],
+      "seconds": 0.00034
+    },
+    {
+      "id": "synthetic-16",
+      "category": "plain",
+      "expected": [
+        "CTF{kjcvm2jk4j8rhxs58l}"
+      ],
+      "actual": [
+        "CTF{kjcvm2jk4j8rhxs58l}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "ac602814394f5cece2bde07ac76b330757b721131c0aba6f8acf4b0bd430c232",
+      "evidence": [
+        {
+          "value": "CTF{kjcvm2jk4j8rhxs58l}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": []
+        }
+      ],
+      "seconds": 0.00028
+    },
+    {
+      "id": "synthetic-17",
+      "category": "base64",
+      "expected": [
+        "CTF{9uu3jhrh9clez7f2m1}"
+      ],
+      "actual": [
+        "CTF{9uu3jhrh9clez7f2m1}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "dc1e68097d93115603b2c4be52722bc0fc2b9c43125a9ebc361aa4760dad670b",
+      "evidence": [
+        {
+          "value": "CTF{9uu3jhrh9clez7f2m1}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "Base64 decode"
+          ]
+        }
+      ],
+      "seconds": 0.00031
+    },
+    {
+      "id": "synthetic-18",
+      "category": "base32",
+      "expected": [
+        "CTF{2eflworwc34jq743yf}"
+      ],
+      "actual": [
+        "CTF{2eflworwc34jq743yf}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "e8cdbfde6626f54e9a0acdcd805b0a0f344adf770ab005d96424dc8be8cd86c2",
+      "evidence": [
+        {
+          "value": "CTF{2eflworwc34jq743yf}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "Base32 decode"
+          ]
+        }
+      ],
+      "seconds": 0.00036
+    },
+    {
+      "id": "synthetic-19",
+      "category": "hex",
+      "expected": [
+        "CTF{1daaj8s9beg701dozt}"
+      ],
+      "actual": [
+        "CTF{1daaj8s9beg701dozt}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "0beb2f306c1bf769774f7b5ff51ef5cee4e6b1dfdaa63eb12a05c9bff72c39ac",
+      "evidence": [
+        {
+          "value": "CTF{1daaj8s9beg701dozt}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "hex decode"
+          ]
+        }
+      ],
+      "seconds": 0.00035
+    },
+    {
+      "id": "synthetic-20",
+      "category": "binary",
+      "expected": [
+        "CTF{rff0f0hfv39n468v8r}"
+      ],
+      "actual": [
+        "CTF{rff0f0hfv39n468v8r}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "cc46c891a74750fbab90837bb65219df4fedfb7c1a089358361773b5fa61b396",
+      "evidence": [
+        {
+          "value": "CTF{rff0f0hfv39n468v8r}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "binary decode"
+          ]
+        }
+      ],
+      "seconds": 0.00043
+    },
+    {
+      "id": "synthetic-21",
+      "category": "rot13",
+      "expected": [
+        "CTF{ximbgmemcqs6eidcki}"
+      ],
+      "actual": [
+        "CTF{ximbgmemcqs6eidcki}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "7f996e976c162e2bd3fde55e7c7c289d889664eb0d37a1942b3f16046419af66",
+      "evidence": [
+        {
+          "value": "CTF{ximbgmemcqs6eidcki}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "ROT13"
+          ]
+        }
+      ],
+      "seconds": 0.0003
+    },
+    {
+      "id": "synthetic-22",
+      "category": "reverse",
+      "expected": [
+        "CTF{s7e9f2m21aeriaf6o3}"
+      ],
+      "actual": [
+        "CTF{s7e9f2m21aeriaf6o3}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "2751d63d8c07e83b82d1ddb872aab713879ee426a4c24210382287a707a51cb6",
+      "evidence": [
+        {
+          "value": "CTF{s7e9f2m21aeriaf6o3}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "reverse"
+          ]
+        }
+      ],
+      "seconds": 0.00031
+    },
+    {
+      "id": "synthetic-23",
+      "category": "nested",
+      "expected": [
+        "CTF{blv6pz0309x9j9vx1c}"
+      ],
+      "actual": [
+        "CTF{blv6pz0309x9j9vx1c}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "7487bc548c9a6d5acfeef819e1e68f3087de4a5a3b506e77f4aaba23eaebe703",
+      "evidence": [
+        {
+          "value": "CTF{blv6pz0309x9j9vx1c}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "Base64 decode",
+            "hex decode"
+          ]
+        }
+      ],
+      "seconds": 0.00039
+    },
+    {
+      "id": "synthetic-24",
+      "category": "gzip",
+      "expected": [
+        "CTF{3bzrdrhnup908fmnoh}"
+      ],
+      "actual": [
+        "CTF{3bzrdrhnup908fmnoh}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "b5419b4b6079a81b55495ce89defbdf01674b41af45ea2cc3442922db2f18283",
+      "evidence": [
+        {
+          "value": "CTF{3bzrdrhnup908fmnoh}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "decompress"
+          ]
+        }
+      ],
+      "seconds": 0.0003
+    },
+    {
+      "id": "synthetic-25",
+      "category": "zip",
+      "expected": [
+        "CTF{12anh0b27u54uy86xc}"
+      ],
+      "actual": [
+        "CTF{12anh0b27u54uy86xc}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "9ad33efc3a5f51d80740dc2b7165752bde429ba527b3d357638e98378f894c3d",
+      "evidence": [
+        {
+          "value": "CTF{12anh0b27u54uy86xc}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "ZIP member note.txt"
+          ]
+        }
+      ],
+      "seconds": 0.00045
+    },
+    {
+      "id": "synthetic-26",
+      "category": "tcp_reorder",
+      "expected": [
+        "CTF{3z9e85qbq1q0p7d8f9}"
+      ],
+      "actual": [
+        "CTF{3z9e85qbq1q0p7d8f9}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2
+      ],
+      "pass_": true,
+      "sha256": "b261ad98f21e67ddc456c30c46fe353d6f60f2c5d48c3ef7e638a792b7ec94a7",
+      "evidence": [
+        {
+          "value": "CTF{3z9e85qbq1q0p7d8f9}",
+          "frames": [
+            1,
+            2
+          ],
+          "source": "TCP stream ('192.0.2.1', '198.51.100.2', 40000, 80)",
+          "transforms": []
+        }
+      ],
+      "seconds": 0.00048
+    },
+    {
+      "id": "synthetic-27",
+      "category": "icmp_sequence",
+      "expected": [
+        "CTF{udm2gmegwjzi8qozii}"
+      ],
+      "actual": [
+        "CTF{udm2gmegwjzi8qozii}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "pass_": true,
+      "sha256": "9cc088a70a888859618c129770ebc9df287a27998f6553614400c26888def5d0",
+      "evidence": [
+        {
+          "value": "CTF{udm2gmegwjzi8qozii}",
+          "frames": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "source": "ICMP echo payload sequence",
+          "transforms": []
+        }
+      ],
+      "seconds": 0.00047
+    },
+    {
+      "id": "synthetic-28",
+      "category": "dns_chunks",
+      "expected": [
+        "CTF{wsjw9ujfq6x3pfxl08}"
+      ],
+      "actual": [
+        "CTF{wsjw9ujfq6x3pfxl08}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "pass_": true,
+      "sha256": "66d05fc76a040203cbe89e7acfaff2b2827dc4d077b1068509372151b30c1439",
+      "evidence": [
+        {
+          "value": "CTF{wsjw9ujfq6x3pfxl08}",
+          "frames": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "source": "DNS first-label concatenation",
+          "transforms": [
+            "Base32 decode"
+          ]
+        }
+      ],
+      "seconds": 0.00086
+    },
+    {
+      "id": "synthetic-29",
+      "category": "question",
+      "expected": [
+        "evidence.zip"
+      ],
+      "actual": [
+        "evidence.zip"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "7f425593fb240cd0d9c89ff4c6e78f025875bed71af8d5499e8511761d4f31ef",
+      "evidence": [],
+      "seconds": 0.00057
+    },
+    {
+      "id": "synthetic-30",
+      "category": "negative",
+      "expected": [],
+      "actual": [],
+      "status": "not_found",
+      "frames": [],
+      "pass_": true,
+      "sha256": "7549a309eebf247826d53eb8299922069067d73dba084a43ab98418a218f7cd9",
+      "evidence": [],
+      "seconds": 0.00036
+    },
+    {
+      "id": "synthetic-31",
+      "category": "plain",
+      "expected": [
+        "CTF{2f73kmzt331708a1cv}"
+      ],
+      "actual": [
+        "CTF{2f73kmzt331708a1cv}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "3041b1b1f31d2405e1b0afde6e7baf4c84ab86185761d94658a81fe48266f0eb",
+      "evidence": [
+        {
+          "value": "CTF{2f73kmzt331708a1cv}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": []
+        }
+      ],
+      "seconds": 0.00033
+    },
+    {
+      "id": "synthetic-32",
+      "category": "base64",
+      "expected": [
+        "CTF{eaz25dthn7pok1ve4v}"
+      ],
+      "actual": [
+        "CTF{eaz25dthn7pok1ve4v}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "aa8d1696c797060701f521f133c6ca9d9e1a8b38e9b39c8bbcd9bf564c2bb30a",
+      "evidence": [
+        {
+          "value": "CTF{eaz25dthn7pok1ve4v}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "Base64 decode"
+          ]
+        }
+      ],
+      "seconds": 0.0005
+    },
+    {
+      "id": "synthetic-33",
+      "category": "base32",
+      "expected": [
+        "CTF{8gkaprup4vlzgqbugx}"
+      ],
+      "actual": [
+        "CTF{8gkaprup4vlzgqbugx}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "11bf451cd37eb1a4933d4cb8845a927b377ac58311ab021d4b0407320e602a97",
+      "evidence": [
+        {
+          "value": "CTF{8gkaprup4vlzgqbugx}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "Base32 decode"
+          ]
+        }
+      ],
+      "seconds": 0.00037
+    },
+    {
+      "id": "synthetic-34",
+      "category": "hex",
+      "expected": [
+        "CTF{rmrdsmzqfc8nf825ma}"
+      ],
+      "actual": [
+        "CTF{rmrdsmzqfc8nf825ma}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "d6ef03f6d8130a995e1ea9631488ec29052edcab0977c7da3664862533162e05",
+      "evidence": [
+        {
+          "value": "CTF{rmrdsmzqfc8nf825ma}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "hex decode"
+          ]
+        }
+      ],
+      "seconds": 0.00042
+    },
+    {
+      "id": "synthetic-35",
+      "category": "binary",
+      "expected": [
+        "CTF{n4wbe5ruz4dr7tw0jr}"
+      ],
+      "actual": [
+        "CTF{n4wbe5ruz4dr7tw0jr}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "9c0ed717d20a69daed8efd1a6be9559c2a98dd91120a374fb6df871846fd6640",
+      "evidence": [
+        {
+          "value": "CTF{n4wbe5ruz4dr7tw0jr}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "binary decode"
+          ]
+        }
+      ],
+      "seconds": 0.00045
+    },
+    {
+      "id": "synthetic-36",
+      "category": "rot13",
+      "expected": [
+        "CTF{9mwlbs0wxxpofrdpfp}"
+      ],
+      "actual": [
+        "CTF{9mwlbs0wxxpofrdpfp}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "b9514d3124ab3173bb1945ee77edd9c0cafb33f6f03cdfde267d04aea62371cf",
+      "evidence": [
+        {
+          "value": "CTF{9mwlbs0wxxpofrdpfp}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "ROT13"
+          ]
+        }
+      ],
+      "seconds": 0.00046
+    },
+    {
+      "id": "synthetic-37",
+      "category": "reverse",
+      "expected": [
+        "CTF{j5wyifz3buy93rntx7}"
+      ],
+      "actual": [
+        "CTF{j5wyifz3buy93rntx7}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "d42187f0197aee065946e6f0f72524d94296525518f3ac3fee688fed6963e344",
+      "evidence": [
+        {
+          "value": "CTF{j5wyifz3buy93rntx7}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "reverse"
+          ]
+        }
+      ],
+      "seconds": 0.00055
+    },
+    {
+      "id": "synthetic-38",
+      "category": "nested",
+      "expected": [
+        "CTF{nkl8evn7vqnqsbulxh}"
+      ],
+      "actual": [
+        "CTF{nkl8evn7vqnqsbulxh}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "6913ca9755bbdf1d779bfa88f8e62ec7f06af752136f2b034cd3763d7075056b",
+      "evidence": [
+        {
+          "value": "CTF{nkl8evn7vqnqsbulxh}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "Base64 decode",
+            "hex decode"
+          ]
+        }
+      ],
+      "seconds": 0.00045
+    },
+    {
+      "id": "synthetic-39",
+      "category": "gzip",
+      "expected": [
+        "CTF{hrrtgs4ex7rzmo27sr}"
+      ],
+      "actual": [
+        "CTF{hrrtgs4ex7rzmo27sr}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "419ff13048ef4138b8e7ba803bf10e2a4e847b1577153b9b9e9be760e0449ef4",
+      "evidence": [
+        {
+          "value": "CTF{hrrtgs4ex7rzmo27sr}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "decompress"
+          ]
+        }
+      ],
+      "seconds": 0.0003
+    },
+    {
+      "id": "synthetic-40",
+      "category": "zip",
+      "expected": [
+        "CTF{rxvhy3ou493ai4j1ac}"
+      ],
+      "actual": [
+        "CTF{rxvhy3ou493ai4j1ac}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1
+      ],
+      "pass_": true,
+      "sha256": "b02b919a7af2197282daedb335b8ef55dcc46881f57b2189032c975904ea90a4",
+      "evidence": [
+        {
+          "value": "CTF{rxvhy3ou493ai4j1ac}",
+          "frames": [
+            1
+          ],
+          "source": "packet payload",
+          "transforms": [
+            "ZIP member note.txt"
+          ]
+        }
+      ],
+      "seconds": 0.00051
+    },
+    {
+      "id": "synthetic-41",
+      "category": "tcp_reorder",
+      "expected": [
+        "CTF{lx43l0znveyp5tcygk}"
+      ],
+      "actual": [
+        "CTF{lx43l0znveyp5tcygk}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2
+      ],
+      "pass_": true,
+      "sha256": "5e672af672eb08ca77d7b2add9cceb34ce6554ec019f386a929c34cbd8319bef",
+      "evidence": [
+        {
+          "value": "CTF{lx43l0znveyp5tcygk}",
+          "frames": [
+            1,
+            2
+          ],
+          "source": "TCP stream ('192.0.2.1', '198.51.100.2', 40000, 80)",
+          "transforms": []
+        }
+      ],
+      "seconds": 0.00052
+    },
+    {
+      "id": "synthetic-42",
+      "category": "icmp_sequence",
+      "expected": [
+        "CTF{a7ib7amzk8rhkijpg7}"
+      ],
+      "actual": [
+        "CTF{a7ib7amzk8rhkijpg7}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "pass_": true,
+      "sha256": "c17164cffebf12cdf89db9dc43e7c3be8a82176c3804b88195dce5eae2b076a1",
+      "evidence": [
+        {
+          "value": "CTF{a7ib7amzk8rhkijpg7}",
+          "frames": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "source": "ICMP echo payload sequence",
+          "transforms": []
+        }
+      ],
+      "seconds": 0.00046
+    },
+    {
+      "id": "synthetic-43",
+      "category": "dns_chunks",
+      "expected": [
+        "CTF{ry9kzbvuxx8jso5mb0}"
+      ],
+      "actual": [
+        "CTF{ry9kzbvuxx8jso5mb0}"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "pass_": true,
+      "sha256": "62081571583c3ffdbc0c1d9735094bc5632c94831cd7e59ea3f649a85d3d03cd",
+      "evidence": [
+        {
+          "value": "CTF{ry9kzbvuxx8jso5mb0}",
+          "frames": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "source": "DNS first-label concatenation",
+          "transforms": [
+            "Base32 decode"
+          ]
+        }
+      ],
+      "seconds": 0.00086
+    },
+    {
+      "id": "synthetic-44",
+      "category": "question",
+      "expected": [
+        "3"
+      ],
+      "actual": [
+        "3"
+      ],
+      "status": "candidate",
+      "frames": [
+        1,
+        2
+      ],
+      "pass_": true,
+      "sha256": "5e5d3f3d6af72bda72ff4b4dc86aa741e98cf35219fdf6d3961e82ace7bae4e1",
+      "evidence": [],
+      "seconds": 0.00036
+    },
+    {
+      "id": "synthetic-45",
+      "category": "negative",
+      "expected": [],
+      "actual": [],
+      "status": "unsupported",
+      "frames": [],
+      "pass_": true,
+      "sha256": "19d933ddb9ee383cf1c2810871d67dd7ab8d28a197d679a5b2ac45c56ac1a349",
+      "evidence": [],
+      "seconds": 0.00025
+    }
+  ]
+}

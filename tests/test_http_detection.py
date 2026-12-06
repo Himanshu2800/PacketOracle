@@ -1,0 +1,27 @@
+import unittest
+from core.http_metadata import request_metadata
+from core.intel import Intel
+from test_detection import analyze, packet, rules
+
+class HttpDetectionTests(unittest.TestCase):
+    def rows(self,n=10,version='1.0',spacing=1):
+        for i in range(n):
+            yield dict(packet(i*spacing,sport=40000+i,dport=80),frame=i+1,http_request=request_metadata(f'POST / HTTP/{version}\r\nHost: example.test:80\r\n\r\n'.encode()))
+
+    def test_header_validation(self):
+        self.assertEqual(request_metadata(b'POST /x HTTP/1.0\r\nHost: Example.Test:8080\r\n\r\nsecret'),{'host':'example.test','method':'POST','version':'1.0'})
+        for payload in (b'POST / HTTP/1.0\r\nHost: example.test',b'POST / HTTP/1.0\r\nHost: x.test\r\nHost: y.test\r\n\r\n',b'not HTTP',b'POST / HTTP/1.0\r\nHost: 8.8.8.8\r\n\r\n'):
+            self.assertIsNone(request_metadata(payload))
+    def test_generic_cross_flow(self):
+        flows=analyze(self.rows()); self.assertEqual(rules(flows),{'HTTP_REPEATED_POST'})
+        for f in flows.values(): self.assertIn('evidence_frame',f['findings'][0]['metrics'])
+    def test_single_flow_retransmission_not_threshold(self):
+        one=next(self.rows()); self.assertNotIn('HTTP_REPEATED_POST',rules(analyze([one]*30)))
+    def test_negative_cases(self):
+        for rows in (self.rows(9),self.rows(version='1.1'),self.rows(spacing=120)):
+            self.assertNotIn('HTTP_REPEATED_POST',rules(analyze(rows)))
+    def test_exact_domain_intel(self):
+        flows=analyze(self.rows(1)); intel=Intel([{'type':'domain','indicator':'EXAMPLE.test','label':'lab'}]); matches=intel.enrich(flows)
+        self.assertEqual(len(matches),1); self.assertEqual(rules(flows),{'IOC_DOMAIN_MATCH'})
+        self.assertEqual(matches[0]['matches'][0]['host'],'example.test')
+        self.assertEqual(Intel([{'type':'domain','indicator':'other.test'}]).enrich(analyze(self.rows(1))),[])

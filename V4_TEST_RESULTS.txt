@@ -1,0 +1,85 @@
+test_friendly_labels_and_stable_capture_ids (test_capture_interfaces.CaptureInterfacesTests.test_friendly_labels_and_stable_capture_ids) ... ok
+test_invalid_adapter_rejected (test_capture_interfaces.CaptureInterfacesTests.test_invalid_adapter_rejected) ... ok
+test_no_phantom_socket_interfaces (test_capture_interfaces.CaptureInterfacesTests.test_no_phantom_socket_interfaces) ... ok
+test_resolve_actual_adapter (test_capture_interfaces.CaptureInterfacesTests.test_resolve_actual_adapter) ... ok
+/mnt/data/packetoracle_v4/console/app.py:278: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event('shutdown')
+/opt/pyvenv/lib/python3.13/site-packages/fastapi/applications.py:4579: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  return self.router.on_event(event_type)
+test_artifact_path_validation (test_console.ConsoleTests.test_artifact_path_validation) ... ok
+test_cross_origin_and_token (test_console.ConsoleTests.test_cross_origin_and_token) ... ok
+test_ctf_upload_and_worker (test_console.ConsoleTests.test_ctf_upload_and_worker) ... ok
+test_dfir_worker_and_export (test_console.ConsoleTests.test_dfir_worker_and_export) ... ok
+test_generic_solve_request (test_console.ConsoleTests.test_generic_solve_request) ... ok
+test_home_static (test_console.ConsoleTests.test_home_static) ... ok
+test_live_replay (test_console.ConsoleTests.test_live_replay) ... ok
+test_live_requires_authorization (test_console.ConsoleTests.test_live_requires_authorization) ... ok
+test_malformed_upload (test_console.ConsoleTests.test_malformed_upload) ... ok
+test_static_encoding_and_motion (test_console.ConsoleTests.test_static_encoding_and_motion) ... ok
+test_unsupported_question_preserves_recovered_flag (test_console.ConsoleTests.test_unsupported_question_preserves_recovered_flag) ... ok
+test_45_case_corpus (test_ctf.CTFTests.test_45_case_corpus) ... ok
+test_academy_default_prefix_with_repeated_noise (test_ctf.CTFTests.test_academy_default_prefix_with_repeated_noise) ... ok
+test_ambiguity (test_ctf.CTFTests.test_ambiguity) ... ok
+test_custom_prefix (test_ctf.CTFTests.test_custom_prefix) ... ok
+test_decode_budget (test_ctf.CTFTests.test_decode_budget) ... ok
+test_truncated_capture (test_ctf.CTFTests.test_truncated_capture) ... ok
+test_beacon (test_detection.DetectionTests.test_beacon) ... ok
+test_benign_short_traffic (test_detection.DetectionTests.test_benign_short_traffic) ... ok
+test_config_rejects_invalid (test_detection.DetectionTests.test_config_rejects_invalid) ... ok
+test_distributed_flood (test_detection.DetectionTests.test_distributed_flood) ... ok
+test_dns_query_length (test_detection.DetectionTests.test_dns_query_length) ... ok
+test_empty_report (test_detection.DetectionTests.test_empty_report) ... ok
+test_exfil (test_detection.DetectionTests.test_exfil) ... ok
+test_flood_not_ddos (test_detection.DetectionTests.test_flood_not_ddos) ... ok
+test_flow_limit (test_detection.DetectionTests.test_flow_limit) ... ok
+test_icmp (test_detection.DetectionTests.test_icmp) ... ok
+test_out_of_order_and_reverse (test_detection.DetectionTests.test_out_of_order_and_reverse) ... ok
+test_repeated_attempts (test_detection.DetectionTests.test_repeated_attempts) ... ok
+test_report (test_detection.DetectionTests.test_report) ... ok
+test_scan_requires_syn (test_detection.DetectionTests.test_scan_requires_syn) ... ok
+test_scan_time_scope (test_detection.DetectionTests.test_scan_time_scope) ... ok
+test_fingerprint_and_output_protection (test_detection.EvidenceTests.test_fingerprint_and_output_protection) ... ok
+test_budget (test_extensions.Extensions.test_budget) ... ok
+test_dashboard_script_escape (test_extensions.Extensions.test_dashboard_script_escape) ... ok
+test_export_formats (test_extensions.Extensions.test_export_formats) ... ok
+test_gap_and_wrap (test_extensions.Extensions.test_gap_and_wrap) ... ok
+test_intel_and_normal_flows (test_extensions.Extensions.test_intel_and_normal_flows) ... ok
+test_metrics (test_extensions.Extensions.test_metrics) ... ok
+test_reorder_overlap (test_extensions.Extensions.test_reorder_overlap) ... ok
+test_reused_tcp_tuple_and_reverse (test_extensions.Extensions.test_reused_tcp_tuple_and_reverse) ... ok
+test_synthetic_benchmark (test_extensions.Extensions.test_synthetic_benchmark) ... ok
+test_udp_idle_and_session_limit (test_extensions.Extensions.test_udp_idle_and_session_limit) ... ok
+test_conflicting_index (test_header_channels.HeaderTests.test_conflicting_index) ... ok
+test_missing_index (test_header_channels.HeaderTests.test_missing_index) ... ok
+test_ordinary_fragments (test_header_channels.HeaderTests.test_ordinary_fragments) ... ok
+test_shuffled_header_metadata (test_header_channels.HeaderTests.test_shuffled_header_metadata) ... ok
+test_exact_domain_intel (test_http_detection.HttpDetectionTests.test_exact_domain_intel) ... ok
+test_generic_cross_flow (test_http_detection.HttpDetectionTests.test_generic_cross_flow) ... ok
+test_header_validation (test_http_detection.HttpDetectionTests.test_header_validation) ... ok
+test_negative_cases (test_http_detection.HttpDetectionTests.test_negative_cases) ... ok
+test_single_flow_retransmission_not_threshold (test_http_detection.HttpDetectionTests.test_single_flow_retransmission_not_threshold) ... ok
+test_ipv4_ipv6_and_cli (test_pcap_integration.PcapIntegration.test_ipv4_ipv6_and_cli) ... skipped 'Scapy not installed'
+test_cleartext_wifi (test_selected_extensions.SelectedTests.test_cleartext_wifi) ... ok
+test_protected (test_selected_extensions.SelectedTests.test_protected) ... ok
+test_radiotap_channel (test_selected_extensions.SelectedTests.test_radiotap_channel) ... ok
+test_replay (test_selected_extensions.SelectedTests.test_replay) ... ok
+test_replay_drop (test_selected_extensions.SelectedTests.test_replay_drop) ... ok
+test_stego (test_selected_extensions.SelectedTests.test_stego) ... ok
+test_tls_rows (test_selected_extensions.SelectedTests.test_tls_rows) ... ok
+test_wireless_ssid (test_selected_extensions.SelectedTests.test_wireless_ssid) ... ok
+
+----------------------------------------------------------------------
+Ran 65 tests in 4.638s
+
+OK (skipped=1)
+45 fixtures

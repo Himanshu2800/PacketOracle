@@ -1,0 +1,5 @@
+// Example query: create PcapTriage_CL via a DCR and map the exported fields first.
+PcapTriage_CL
+| where TimeGenerated > ago(24h)
+| summarize Findings=count(), Rules=make_set(rule), Sources=make_set(source_ip) by destination_ip, bin(TimeGenerated, 1h)
+| order by Findings desc

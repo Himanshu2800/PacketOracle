@@ -1,0 +1,2 @@
+Chromium end-to-end test: BLOCKED (net::ERR_BLOCKED_BY_ADMINISTRATOR, managed browser URL policy).
+The local server responded to HTTP requests, and API/worker integration tests passed. Browser rendering, drag-and-drop interaction and browser downloads were not verified. Run tools/gui_smoke.py in an unrestricted normal local development browser.

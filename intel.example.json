@@ -1,0 +1,4 @@
+[
+  {"indicator":"192.0.2.44","source":"documentation-only example","label":"synthetic test indicator"},
+  {"indicator":"2001:db8::/32","source":"documentation-only example","label":"synthetic IPv6 range"}
+]

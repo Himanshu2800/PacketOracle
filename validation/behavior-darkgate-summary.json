@@ -1,0 +1,27 @@
+{
+  "evidence": {
+    "filename": "2023-10-12-DarkGate-infection-traffic.pcap",
+    "size_bytes": 9591238,
+    "sha256": "c63707e1d36a227d5939c400769cf8d9dd15fa6faa6fe8ef528a6a6ffc47c837"
+  },
+  "capture_stats": {
+    "packets_seen": 47032,
+    "packets_parsed": 45488,
+    "packets_skipped": 1544
+  },
+  "summary": {
+    "total_events": 3839,
+    "total_flows": 8426,
+    "unique_behaviors": [
+      "HTTP_REPEATED_POST"
+    ],
+    "behavior_counts": {
+      "HTTP_REPEATED_POST": 3839
+    },
+    "all_rule_counts": {
+      "HTTP_REPEATED_POST": 3839,
+      "CROSS_FLOW_BEACON": 3619
+    }
+  },
+  "coverage_note": "No findings means no configured rule matched, not a clean capture. HTTP detection sees complete cleartext request headers in a single TCP payload only; TLS, split headers, unknown protocols and slow or evasive activity may be missed. DNS/HTTP observations can include retransmissions. Short-flow correlation uses overlapping start-time windows; long flows, cross-window activity and encrypted application traffic can be missed. Reputation requires an operator-supplied feed."
+}

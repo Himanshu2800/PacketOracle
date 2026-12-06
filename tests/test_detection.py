@@ -1,0 +1,106 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from core.evidence import fingerprint, validate_output, atomic_json
+from core.flow_manager import build_flows
+from core.feature_engine import extract_flow_features
+from core.threat_detector import DetectionConfig, analyze_behaviors, detect_cross_flow_patterns
+from core.report_generator import build_report
+
+
+def packet(t, src='10.0.0.1', dst='8.8.8.8', sport=40000, dport=443, protocol='TCP', length=100, syn=False, dns_length=0):
+    return dict(time=t, src=src, dst=dst, sport=sport, dport=dport, protocol=protocol, length=length, syn=syn, dns_length=dns_length)
+
+
+def analyze(packets, cfg=None):
+    return detect_cross_flow_patterns(analyze_behaviors(extract_flow_features(build_flows(packets)), cfg), cfg)
+
+
+def rules(result):
+    return {f['rule'] for d in result.values() for f in d['findings']}
+
+
+class DetectionTests(unittest.TestCase):
+    def test_beacon(self):
+        self.assertIn('C2_BEACON', rules(analyze(packet(t) for t in range(0, 60, 10))))
+
+    def test_benign_short_traffic(self):
+        self.assertEqual(rules(analyze([packet(1), packet(2)])), set())
+
+    def test_out_of_order_and_reverse(self):
+        packets = [packet(10), packet(1), packet(3, src='8.8.8.8', dst='10.0.0.1', sport=443, dport=40000, length=300)]
+        data = extract_flow_features(build_flows(packets))[('10.0.0.1','8.8.8.8',40000,443,'TCP')]
+        self.assertEqual(data['duration'], 9)
+        self.assertEqual(data['timestamps'], [1, 10])
+        self.assertAlmostEqual(data['directional_byte_ratio'], .4)
+
+    def test_exfil(self):
+        self.assertIn('POSSIBLE_EXFIL', rules(analyze([packet(0, length=3_000_000), packet(20, length=3_000_000)])))
+
+    def test_icmp(self):
+        self.assertIn('ICMP_FLOOD', rules(analyze(packet(i/100, protocol='ICMP', sport=None, dport=None) for i in range(30))))
+
+    def test_dns_query_length(self):
+        self.assertIn('DNS_TUNNELING', rules(analyze(packet(i, protocol='UDP', dport=53, dns_length=80) for i in range(5))))
+        self.assertNotIn('DNS_TUNNELING', rules(analyze(packet(i, protocol='UDP', dport=53, length=900) for i in range(5))))
+
+    def test_scan_time_scope(self):
+        self.assertIn('PORT_SCAN', rules(analyze(packet(i, dport=i+100, syn=True) for i in range(15))))
+        self.assertNotIn('PORT_SCAN', rules(analyze(packet(i*120, dport=i+100, syn=True) for i in range(15))))
+
+    def test_scan_requires_syn(self):
+        self.assertNotIn('PORT_SCAN', rules(analyze(packet(i, dport=i+100) for i in range(15))))
+
+    def test_repeated_attempts(self):
+        self.assertIn('BRUTE_FORCE', rules(analyze(packet(i, sport=40000+i, dport=22, syn=True) for i in range(5))))
+        self.assertNotIn('BRUTE_FORCE', rules(analyze(packet(i, sport=40000+i, dport=443, syn=True) for i in range(5))))
+
+    def test_flood_not_ddos(self):
+        cfg = DetectionConfig(flood_pps=50)
+        self.assertEqual(rules(analyze([packet(i/100) for i in range(200)], cfg)), {'FLOOD'})
+
+    def test_distributed_flood(self):
+        cfg = DetectionConfig(flood_pps=50, window_seconds=5)
+        packets = [packet(i/100, src=f'10.0.0.{source}') for source in range(1,6) for i in range(100)]
+        self.assertIn('DDOS', rules(analyze(packets, cfg)))
+
+    def test_flow_limit(self):
+        with self.assertRaises(ValueError):
+            build_flows([packet(0),packet(1,dport=80)], max_flows=1)
+
+    def test_config_rejects_invalid(self):
+        for kwargs in ({'window_seconds':0},{'beacon_max_cv':float('nan')},{'scan_targets':True}):
+            with self.assertRaises(ValueError):
+                DetectionConfig(**kwargs)
+
+    def test_report(self):
+        data = analyze(packet(t) for t in range(0,60,10))
+        report = build_report(data, evidence={'sha256':'a'*64}, geo=False)
+        event = report['timeline'][0]
+        self.assertEqual(event['destination_port'],443)
+        self.assertEqual(event['findings'][0]['candidate_attack_technique'],'T1071')
+        self.assertEqual(report['summary']['total_events'],1)
+        self.assertEqual(len(event['finding_id']),64)
+        json.dumps(report, allow_nan=False)
+
+    def test_empty_report(self):
+        self.assertEqual(build_report(analyze([]), geo=False)['summary']['total_events'],0)
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_fingerprint_and_output_protection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = Path(tmp)/'test.pcap'
+            evidence.write_bytes(b'evidence')
+            self.assertEqual(fingerprint(evidence)['sha256'],hashlib.sha256(b'evidence').hexdigest())
+            with self.assertRaises(ValueError):
+                validate_output(evidence,evidence)
+            target = Path(tmp)/'report.json'
+            atomic_json({'ok':True},target)
+            with self.assertRaises(FileExistsError):
+                atomic_json({'ok':False},target)
+            self.assertTrue(json.loads(target.read_text())['ok'])
+            atomic_json({'ok':False},target,overwrite=True)
+            self.assertFalse(json.loads(target.read_text())['ok'])

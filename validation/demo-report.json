@@ -1,0 +1,1540 @@
+{
+  "schema_version": "2.1",
+  "generated_at_utc": "2026-12-05T17:38:42.144090+00:00",
+  "evidence": null,
+  "capture_stats": {
+    "packets_seen": 61,
+    "packets_parsed": 61
+  },
+  "detection_config": {},
+  "score_note": "Heuristic prioritization score, not probability or confirmation of compromise.",
+  "session_analysis": null,
+  "threat_intelligence": {
+    "enabled": true,
+    "matched_flows": [
+      {
+        "source": "10.0.0.1",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 443,
+        "protocol": "TCP",
+        "start_time": 1700000000,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2000,
+        "protocol": "TCP",
+        "start_time": 1700000000.0,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2001,
+        "protocol": "TCP",
+        "start_time": 1700000000.2,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2002,
+        "protocol": "TCP",
+        "start_time": 1700000000.4,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2003,
+        "protocol": "TCP",
+        "start_time": 1700000000.6,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2004,
+        "protocol": "TCP",
+        "start_time": 1700000000.8,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2005,
+        "protocol": "TCP",
+        "start_time": 1700000001.0,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2006,
+        "protocol": "TCP",
+        "start_time": 1700000001.2,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2007,
+        "protocol": "TCP",
+        "start_time": 1700000001.4,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2008,
+        "protocol": "TCP",
+        "start_time": 1700000001.6,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2009,
+        "protocol": "TCP",
+        "start_time": 1700000001.8,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2010,
+        "protocol": "TCP",
+        "start_time": 1700000002.0,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2011,
+        "protocol": "TCP",
+        "start_time": 1700000002.2,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2012,
+        "protocol": "TCP",
+        "start_time": 1700000002.4,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2013,
+        "protocol": "TCP",
+        "start_time": 1700000002.6,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.2",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 2014,
+        "protocol": "TCP",
+        "start_time": 1700000002.8,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.3",
+        "destination": "192.0.2.44",
+        "source_port": 41000,
+        "destination_port": 22,
+        "protocol": "TCP",
+        "start_time": 1700000000.0,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.3",
+        "destination": "192.0.2.44",
+        "source_port": 41001,
+        "destination_port": 22,
+        "protocol": "TCP",
+        "start_time": 1700000000.2,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.3",
+        "destination": "192.0.2.44",
+        "source_port": 41002,
+        "destination_port": 22,
+        "protocol": "TCP",
+        "start_time": 1700000000.4,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.3",
+        "destination": "192.0.2.44",
+        "source_port": 41003,
+        "destination_port": 22,
+        "protocol": "TCP",
+        "start_time": 1700000000.6,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.3",
+        "destination": "192.0.2.44",
+        "source_port": 41004,
+        "destination_port": 22,
+        "protocol": "TCP",
+        "start_time": 1700000000.8,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.4",
+        "destination": "192.0.2.44",
+        "source_port": null,
+        "destination_port": null,
+        "protocol": "ICMP",
+        "start_time": 1700000000.0,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      },
+      {
+        "source": "10.0.0.5",
+        "destination": "192.0.2.44",
+        "source_port": 40000,
+        "destination_port": 53,
+        "protocol": "UDP",
+        "start_time": 1700000000.0,
+        "matches": [
+          {
+            "role": "destination",
+            "ip": "192.0.2.44",
+            "indicator": "192.0.2.44/32",
+            "source": "documentation-only example",
+            "label": "synthetic test indicator"
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "total_events": 23,
+    "total_flows": 23,
+    "unique_behaviors": [
+      "BRUTE_FORCE",
+      "C2_BEACON",
+      "DNS_TUNNELING",
+      "ICMP_FLOOD",
+      "PORT_SCAN"
+    ],
+    "behavior_counts": {
+      "BRUTE_FORCE": 5,
+      "C2_BEACON": 1,
+      "PORT_SCAN": 15,
+      "DNS_TUNNELING": 1,
+      "ICMP_FLOOD": 1
+    },
+    "all_rule_counts": {
+      "BRUTE_FORCE": 5,
+      "C2_BEACON": 1,
+      "PORT_SCAN": 15,
+      "DNS_TUNNELING": 1,
+      "ICMP_FLOOD": 1
+    }
+  },
+  "timeline": [
+    {
+      "finding_id": "2619d9a4a128251eb8bd294dda509864a2934b588e939e1e7f4517553ea20181",
+      "time": 1700000000.0,
+      "start_utc": "2023-11-14T22:13:20+00:00",
+      "end_utc": "2023-11-14T22:13:20+00:00",
+      "source": "10.0.0.3",
+      "destination": "192.0.2.44",
+      "source_port": 41000,
+      "destination_port": 22,
+      "protocol": "TCP",
+      "behavior": "BRUTE_FORCE",
+      "score": 0.55,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "BRUTE_FORCE",
+          "severity": "medium",
+          "score": 0.55,
+          "candidate_attack_technique": "T1110",
+          "reason": "Repeated short TCP starts on a likely authentication port; failure unverified",
+          "metrics": {
+            "short_connection_flows": 5,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "5f637db9316ef0aa8698717d55b92b17cf71a3a0bbbe270e3026116f1401128c",
+      "time": 1700000000,
+      "start_utc": "2023-11-14T22:13:20+00:00",
+      "end_utc": "2023-11-14T22:14:10+00:00",
+      "source": "10.0.0.1",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 443,
+      "protocol": "TCP",
+      "behavior": "C2_BEACON",
+      "score": 0.6,
+      "packet_count": 6,
+      "total_bytes": 600,
+      "duration_seconds": 50,
+      "packets_per_sec": 0.12,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "C2_BEACON",
+          "severity": "medium",
+          "score": 0.6,
+          "candidate_attack_technique": "T1071",
+          "reason": "Periodic low-jitter traffic; benign polling possible",
+          "metrics": {
+            "median_interval_seconds": 10,
+            "interval_cv": 0.0
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "7416ff1ea2530ea20806220395bf59249b8db904ce7b6bfb925310fa793e1fe7",
+      "time": 1700000000.0,
+      "start_utc": "2023-11-14T22:13:20+00:00",
+      "end_utc": "2023-11-14T22:13:20+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2000,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "838bb24b126056a2ef47d5e21ed888b855556d316dc22a7eb4a96514ae22b56b",
+      "time": 1700000000.0,
+      "start_utc": "2023-11-14T22:13:20+00:00",
+      "end_utc": "2023-11-14T22:13:20.800000+00:00",
+      "source": "10.0.0.5",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 53,
+      "protocol": "UDP",
+      "behavior": "DNS_TUNNELING",
+      "score": 0.6,
+      "packet_count": 5,
+      "total_bytes": 500,
+      "duration_seconds": 0.7999999523162842,
+      "packets_per_sec": 6.250000372529052,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "DNS_TUNNELING",
+          "severity": "medium",
+          "score": 0.6,
+          "candidate_attack_technique": "T1071.004",
+          "reason": "Repeated unusually long DNS queries",
+          "metrics": {
+            "long_queries": 5,
+            "query_length_threshold": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "c98c0bd5fa3ef3e01ca668449f3cd8b1fb439b9155867b315e73e75bb4288509",
+      "time": 1700000000.0,
+      "start_utc": "2023-11-14T22:13:20+00:00",
+      "end_utc": "2023-11-14T22:13:20.290000+00:00",
+      "source": "10.0.0.4",
+      "destination": "192.0.2.44",
+      "source_port": null,
+      "destination_port": null,
+      "protocol": "ICMP",
+      "behavior": "ICMP_FLOOD",
+      "score": 0.75,
+      "packet_count": 30,
+      "total_bytes": 3000,
+      "duration_seconds": 0.28999996185302734,
+      "packets_per_sec": 103.4482894697899,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "ICMP_FLOOD",
+          "severity": "high",
+          "score": 0.75,
+          "candidate_attack_technique": null,
+          "reason": "Elevated ICMP packet rate",
+          "metrics": {
+            "packets": 30,
+            "packets_per_sec": 103.4482894697899
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "59f162f7102bb23285325c1f3a16b64f9d3ac6193d346a392904e4fa314cadff",
+      "time": 1700000000.2,
+      "start_utc": "2023-11-14T22:13:20.200000+00:00",
+      "end_utc": "2023-11-14T22:13:20.200000+00:00",
+      "source": "10.0.0.3",
+      "destination": "192.0.2.44",
+      "source_port": 41001,
+      "destination_port": 22,
+      "protocol": "TCP",
+      "behavior": "BRUTE_FORCE",
+      "score": 0.55,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "BRUTE_FORCE",
+          "severity": "medium",
+          "score": 0.55,
+          "candidate_attack_technique": "T1110",
+          "reason": "Repeated short TCP starts on a likely authentication port; failure unverified",
+          "metrics": {
+            "short_connection_flows": 5,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "cdd228b3df69a029d7e5ca4a0d74d2e9c11e55141b90d39eed4643faa6279225",
+      "time": 1700000000.2,
+      "start_utc": "2023-11-14T22:13:20.200000+00:00",
+      "end_utc": "2023-11-14T22:13:20.200000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2001,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "1c627bda1a99b0b39b5bfa1e6696782c457200c14b822b955a51ea90bf5e4725",
+      "time": 1700000000.4,
+      "start_utc": "2023-11-14T22:13:20.400000+00:00",
+      "end_utc": "2023-11-14T22:13:20.400000+00:00",
+      "source": "10.0.0.3",
+      "destination": "192.0.2.44",
+      "source_port": 41002,
+      "destination_port": 22,
+      "protocol": "TCP",
+      "behavior": "BRUTE_FORCE",
+      "score": 0.55,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "BRUTE_FORCE",
+          "severity": "medium",
+          "score": 0.55,
+          "candidate_attack_technique": "T1110",
+          "reason": "Repeated short TCP starts on a likely authentication port; failure unverified",
+          "metrics": {
+            "short_connection_flows": 5,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "a329b55af0ff4352f3e95cfcd5d9faaa5c5bbc39e93794a7e9ee5496f0268071",
+      "time": 1700000000.4,
+      "start_utc": "2023-11-14T22:13:20.400000+00:00",
+      "end_utc": "2023-11-14T22:13:20.400000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2002,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "42a03ac5adf880c8fa8cfed6a916ca9704febc3ba7c492f97cad70dc9f961729",
+      "time": 1700000000.6,
+      "start_utc": "2023-11-14T22:13:20.600000+00:00",
+      "end_utc": "2023-11-14T22:13:20.600000+00:00",
+      "source": "10.0.0.3",
+      "destination": "192.0.2.44",
+      "source_port": 41003,
+      "destination_port": 22,
+      "protocol": "TCP",
+      "behavior": "BRUTE_FORCE",
+      "score": 0.55,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "BRUTE_FORCE",
+          "severity": "medium",
+          "score": 0.55,
+          "candidate_attack_technique": "T1110",
+          "reason": "Repeated short TCP starts on a likely authentication port; failure unverified",
+          "metrics": {
+            "short_connection_flows": 5,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "b5ef45507aaff94bb9e5da3401b3e80df43987c630ab568d77dbf7dec1f28fa6",
+      "time": 1700000000.6,
+      "start_utc": "2023-11-14T22:13:20.600000+00:00",
+      "end_utc": "2023-11-14T22:13:20.600000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2003,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "99643549eb35ec6b32582d2eaf359708f49f857f09dda98e0f01e37dd1ec77d5",
+      "time": 1700000000.8,
+      "start_utc": "2023-11-14T22:13:20.800000+00:00",
+      "end_utc": "2023-11-14T22:13:20.800000+00:00",
+      "source": "10.0.0.3",
+      "destination": "192.0.2.44",
+      "source_port": 41004,
+      "destination_port": 22,
+      "protocol": "TCP",
+      "behavior": "BRUTE_FORCE",
+      "score": 0.55,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "BRUTE_FORCE",
+          "severity": "medium",
+          "score": 0.55,
+          "candidate_attack_technique": "T1110",
+          "reason": "Repeated short TCP starts on a likely authentication port; failure unverified",
+          "metrics": {
+            "short_connection_flows": 5,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "bc012d8194264cda27999cf89142b98970043bf09adfb3fc9905b07991a9de00",
+      "time": 1700000000.8,
+      "start_utc": "2023-11-14T22:13:20.800000+00:00",
+      "end_utc": "2023-11-14T22:13:20.800000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2004,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "7d08f2fd6dbc63160e9610394c5e1bfe29cf0474ae3b46377a3ca3ccc22a8b15",
+      "time": 1700000001.0,
+      "start_utc": "2023-11-14T22:13:21+00:00",
+      "end_utc": "2023-11-14T22:13:21+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2005,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "9451a2f536781ad5353cb27259c1fac30f00c457051971d575cffea610c37563",
+      "time": 1700000001.2,
+      "start_utc": "2023-11-14T22:13:21.200000+00:00",
+      "end_utc": "2023-11-14T22:13:21.200000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2006,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "637eda7be8a769b59b9d6b8384915ad27ea9e00b8509e9a50b9c7f696a50b0fd",
+      "time": 1700000001.4,
+      "start_utc": "2023-11-14T22:13:21.400000+00:00",
+      "end_utc": "2023-11-14T22:13:21.400000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2007,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "fce15b9f97a5f69f8976350bed6fdc6d21ec45ba4dd0e08884b019745d3bffd9",
+      "time": 1700000001.6,
+      "start_utc": "2023-11-14T22:13:21.600000+00:00",
+      "end_utc": "2023-11-14T22:13:21.600000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2008,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "4db1976346adcca84c730e692ae3cc51754c939be93b23195493ed52de00fb4d",
+      "time": 1700000001.8,
+      "start_utc": "2023-11-14T22:13:21.800000+00:00",
+      "end_utc": "2023-11-14T22:13:21.800000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2009,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "8a46d6d528e0f363e0786e7df148f11438ea67dc9a8a7d69158f921be74bfc2e",
+      "time": 1700000002.0,
+      "start_utc": "2023-11-14T22:13:22+00:00",
+      "end_utc": "2023-11-14T22:13:22+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2010,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "37be8cb73a7b0837137390e2fa1522472048ba9b64d40140b81b809c6a12817f",
+      "time": 1700000002.2,
+      "start_utc": "2023-11-14T22:13:22.200000+00:00",
+      "end_utc": "2023-11-14T22:13:22.200000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2011,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "57700c9fe3dc05b9098632b6db4c6b8f16aff55747c6ca4bd4d4e7230aa8e791",
+      "time": 1700000002.4,
+      "start_utc": "2023-11-14T22:13:22.400000+00:00",
+      "end_utc": "2023-11-14T22:13:22.400000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2012,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "1aafa0d62c533199a855e47f25ca62d44f248fb9d06c7c023e172dc3428ebc05",
+      "time": 1700000002.6,
+      "start_utc": "2023-11-14T22:13:22.600000+00:00",
+      "end_utc": "2023-11-14T22:13:22.600000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2013,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    },
+    {
+      "finding_id": "988a0eb6bacbf7a217760eb03de4be7d4ffb8ae8c29a938ba4ac7df7d87ada28",
+      "time": 1700000002.8,
+      "start_utc": "2023-11-14T22:13:22.800000+00:00",
+      "end_utc": "2023-11-14T22:13:22.800000+00:00",
+      "source": "10.0.0.2",
+      "destination": "192.0.2.44",
+      "source_port": 40000,
+      "destination_port": 2014,
+      "protocol": "TCP",
+      "behavior": "PORT_SCAN",
+      "score": 0.7,
+      "packet_count": 1,
+      "total_bytes": 100,
+      "duration_seconds": 0.0,
+      "packets_per_sec": 0,
+      "reverse_bytes": 0,
+      "findings": [
+        {
+          "rule": "PORT_SCAN",
+          "severity": "medium",
+          "score": 0.7,
+          "candidate_attack_technique": "T1046",
+          "reason": "Many distinct destinations/ports in a short window",
+          "metrics": {
+            "distinct_targets": 15,
+            "window_seconds": 60
+          }
+        }
+      ],
+      "intel_matches": [
+        {
+          "role": "destination",
+          "ip": "192.0.2.44",
+          "indicator": "192.0.2.44/32",
+          "source": "documentation-only example",
+          "label": "synthetic test indicator"
+        }
+      ],
+      "src_country": "Unknown",
+      "src_city": "Unknown",
+      "dst_country": "Unknown",
+      "dst_city": "Unknown",
+      "src_lat": null,
+      "src_lon": null,
+      "dst_lat": null,
+      "dst_lon": null
+    }
+  ],
+  "demo_note": "Synthetic parsed packet records only; no source PCAP or real incident."
+}

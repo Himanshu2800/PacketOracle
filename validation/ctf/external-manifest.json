@@ -1,0 +1,67 @@
+[
+  {
+    "id": "brunty-creds",
+    "category": "http_cleartext",
+    "capture": "external/creds.pcap",
+    "question": "find flag",
+    "expected": [
+      "CTF{cl34rt3xt_cr3ds_l34k}"
+    ],
+    "sha256": "30e3e0f3744a29e9b5ab982229e3afc465447e6f80a66a63167aeba3da766695",
+    "git_blob_sha1": "aec0fd1210a60966ee8681a7b650f69e9315f417",
+    "url": "https://raw.githubusercontent.com/joshbrunty/CTF-training/main/05-Networking-and-Packet-Analysis/creds.pcap",
+    "source": "Josh Brunty, CTF Training Series, Networking and Packet Analysis"
+  },
+  {
+    "id": "brunty-download",
+    "category": "http_file",
+    "capture": "external/download.pcap",
+    "question": "find flag",
+    "expected": [
+      "CTF{3xp0rt_th3_0bj3ct}"
+    ],
+    "sha256": "a5cf9cf30302a125e2f67e63877f391544eb24df23b40bdbdbd0fa170bf45aaf",
+    "git_blob_sha1": "dc3c7c2b29190566727b9bab10b7d7c40eee31d2",
+    "url": "https://raw.githubusercontent.com/joshbrunty/CTF-training/main/05-Networking-and-Packet-Analysis/download.pcap",
+    "source": "Josh Brunty, CTF Training Series, Networking and Packet Analysis"
+  },
+  {
+    "id": "brunty-icmp",
+    "category": "icmp_sequence",
+    "capture": "external/icmp.pcap",
+    "question": "find flag",
+    "expected": [
+      "CTF{p1ng_c4rr13s_s3cr3ts}"
+    ],
+    "sha256": "ab0f614cfcdf51a0d4033531860c7f260e7bc6f28e6024f82b97bb9e278415e8",
+    "git_blob_sha1": "9cad9c5e91e2fd69f3da0900880ebe58cc55287e",
+    "url": "https://raw.githubusercontent.com/joshbrunty/CTF-training/main/05-Networking-and-Packet-Analysis/icmp.pcap",
+    "source": "Josh Brunty, CTF Training Series, Networking and Packet Analysis"
+  },
+  {
+    "id": "brunty-packet_decode",
+    "category": "http_base64_parts",
+    "capture": "external/packet_decode.pcap",
+    "question": "find flag",
+    "expected": [
+      "CTF{tw0_p4ck3ts_0n3_fl4g}"
+    ],
+    "sha256": "a2bc3855aa2e96860612d4c32864c08ae7d2720aa4ea68d006f74fe02ddc051d",
+    "git_blob_sha1": "58890819dc83df8159b1880cb3f3395b01c17818",
+    "url": "https://raw.githubusercontent.com/joshbrunty/CTF-training/main/05-Networking-and-Packet-Analysis/packet_decode.pcap",
+    "source": "Josh Brunty, CTF Training Series, Networking and Packet Analysis"
+  },
+  {
+    "id": "brunty-packet_decode2",
+    "category": "http_explicit_xor_key",
+    "capture": "external/packet_decode2.pcap",
+    "question": "find flag",
+    "expected": [
+      "CTF{r3p34t1ng_x0r_k3y}"
+    ],
+    "sha256": "5c85c2c55dfce0a76de8a2434ac1f23955b42da0d998b924381686b9d9eb41da",
+    "git_blob_sha1": "0cba779bcb5bf787bddaded69f8074b6474211c4",
+    "url": "https://raw.githubusercontent.com/joshbrunty/CTF-training/main/05-Networking-and-Packet-Analysis/packet_decode2.pcap",
+    "source": "Josh Brunty, CTF Training Series, Networking and Packet Analysis"
+  }
+]

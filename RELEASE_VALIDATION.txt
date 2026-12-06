@@ -1,0 +1,10 @@
+Results-display correction: 55 passed, 1 skipped (Scapy unavailable). Two user-supplied captures tested through upload API and actual subprocess; both flags recovered. Isolated Chromium verified actual API report rendering, independent flag card, unsupported question message, copy control and fragment count labeling. Full direct browser-to-backend navigation remains unverified. User captures and case reports are not distributed.
+
+Historical release validation:
+Final combined release validation
+- 54 automated tests discovered: 53 passed, 1 skipped (Scapy integration dependency unavailable), 0 failures.
+- User capture trace.pcap: correct single academy flag candidate through actual FastAPI upload and CTF worker; no custom prefix.
+- User capture Murphys_Echoes_a8E6CF73A7.pcap: correct single HQ11 flag candidate through actual FastAPI upload and CTF worker; no custom prefix.
+- Neither private capture nor recovered flag is bundled in the distribution.
+- No new physical-interface, actual TLS decryption, or end-to-end browser interaction validation claimed.
+- Standalone packaging restores MIT license, GeoIP helper, core package initializer, and provides synthetic demo capture at sample_data/sample_capture.pcap.

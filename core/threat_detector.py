@@ -1,0 +1,226 @@
+"""Explainable heuristics, not malware identification or calibrated probabilities."""
+from collections import defaultdict
+from dataclasses import dataclass, fields
+from ipaddress import ip_address
+from statistics import mean, median, pstdev
+import math
+
+
+@dataclass(frozen=True)
+class DetectionConfig:
+    window_seconds: int = 60
+    scan_targets: int = 15
+    repeated_attempts: int = 5
+    flood_pps: int = 1000
+    icmp_pps: int = 50
+    ddos_sources: int = 5
+    exfil_bytes: int = 5_000_000
+    dns_long_queries: int = 5
+    beacon_min_packets: int = 6
+    beacon_max_cv: float = 0.2
+    http_post_flows: int = 10
+    syn_flood_packets: int = 100
+    syn_flood_pps: int = 50
+    reset_burst_packets: int = 30
+    horizontal_scan_hosts: int = 20
+    internal_service_hosts: int = 10
+    distributed_auth_sources: int = 8
+    udp_probe_targets: int = 25
+    cross_flow_beacon_min: int = 8
+    dns_nxdomain_min: int = 30
+    dns_txt_min: int = 20
+    dns_long_query_flows: int = 10
+    http_rejection_flows: int = 15
+    aggregate_exfil_bytes: int = 20_000_000
+    aggregate_exfil_flows: int = 5
+
+    def __post_init__(self):
+        for field in fields(self):
+            value = getattr(self, field.name)
+            if field.name == 'beacon_max_cv':
+                if type(value) not in (float, int) or not 0 < value < 1:
+                    raise ValueError('beacon_max_cv must be between zero and one')
+            elif type(value) is not int or not 1 <= value <= 10**12:
+                raise ValueError(f'{field.name} must be a positive integer <= 10^12')
+        if self.beacon_min_packets < 3 or self.ddos_sources < 2 or self.cross_flow_beacon_min < 3:
+            raise ValueError('beacon_min_packets and cross_flow_beacon_min >= 3; ddos_sources >= 2 required')
+
+
+RULES = {
+    'TCP_SYN_FLOOD': ('medium', None, 'High rate of SYN starts without observed reverse SYN-ACK; incomplete capture or retransmission possible'),
+    'TCP_RESET_BURST': ('medium', None, 'Concentrated TCP resets; possible service disruption or connection failures'),
+    'HORIZONTAL_SCAN': ('medium', 'T1046', 'Many hosts probed on one TCP port without observed successful exchange'),
+    'INTERNAL_SERVICE_FANOUT': ('medium', 'T1046', 'One internal source contacts many internal hosts on remote service ports; inventory tools possible'),
+    'DISTRIBUTED_AUTH_ATTEMPTS': ('medium', 'T1110', 'Many source hosts initiate short connections to one authentication service; login outcome unverified'),
+    'UDP_PROBE_FANOUT': ('medium', 'T1046', 'Many distinct UDP targets without observed reverse traffic; discovery or asymmetric capture possible'),
+    'CROSS_FLOW_BEACON': ('medium', None, 'Periodic small short connections to one endpoint across source ports; scheduled legitimate clients possible'),
+    'DNS_NXDOMAIN_BURST': ('medium', None, 'High count and proportion of NXDOMAIN responses; possible domain generation or misconfiguration'),
+    'DNS_TXT_BURST': ('medium', None, 'Many TXT queries with substantial TXT query share; legitimate verification services possible'),
+    'DNS_LONG_QUERY_FANOUT': ('medium', 'T1071.004', 'Many distinct DNS flows containing long queries; possible tunnel, legitimate long names possible'),
+    'HTTP_AUTH_REJECTION_BURST': ('medium', None, 'Many separate cleartext HTTP 401/403/407 response flows; auth failures or policy blocks possible'),
+    'POSSIBLE_AGGREGATE_EXFIL': ('medium', None, 'Large asymmetric outbound traffic spread across multiple short flows; legitimate uploads possible'),
+    'HTTP_REPEATED_POST': ('medium', 'T1071.001', 'Repeated cleartext HTTP/1.0 POSTs across distinct outbound flows to the same host; possible automated callback, benign clients possible'),
+    'IOC_DOMAIN_MATCH': ('high', None, 'Observed HTTP Host matches an operator-supplied domain indicator; verify feed provenance and context'),
+    'ICMP_FLOOD': ('high', None, 'Elevated ICMP packet rate'),
+    'FLOOD': ('medium', None, 'High rate from one directional flow'),
+    'DDOS': ('high', 'T1498', 'Multiple sources with high aggregate rate to one destination'),
+    'DNS_TUNNELING': ('medium', 'T1071.004', 'Repeated unusually long DNS queries'),
+    'C2_BEACON': ('medium', 'T1071', 'Periodic low-jitter traffic; benign polling possible'),
+    'POSSIBLE_EXFIL': ('high', 'T1041', 'Large asymmetric local-to-public transfer; channel unverified'),
+    'PORT_SCAN': ('medium', 'T1046', 'Many distinct destinations/ports in a short window'),
+    'BRUTE_FORCE': ('medium', 'T1110', 'Repeated short TCP starts on a likely authentication port; failure unverified'),
+}
+AUTH_PORTS = {21, 22, 23, 3389, 445, 5900, 1433, 3306, 5432}
+
+
+def mark(data, behavior, score, metrics):
+    severity, technique, reason = RULES[behavior]
+    finding = {'rule': behavior, 'severity': severity, 'score': score,
+               'candidate_attack_technique': technique, 'reason': reason, 'metrics': metrics}
+    if not any(item['rule'] == behavior for item in data['findings']):
+        data['findings'].append(finding)
+    # First rule remains the primary label for backwards-compatible reporting.
+    if data['behavior'] == 'NORMAL':
+        data['behavior'], data['confidence'] = behavior, score
+
+
+def analyze_behaviors(featured_flows, config=None):
+    cfg = config or DetectionConfig()
+    out = {}
+    for key, f in featured_flows.items():
+        src, dst, sport, dport, protocol = key
+        data = {**f, 'behavior': 'NORMAL', 'confidence': 0.0, 'findings': []}
+        out[key] = data
+        n, duration, pps = f['packet_count'], f['duration'], f['packets_per_sec']
+        if protocol in ('ICMP', 'ICMPv6') and n >= 20 and duration > 0 and pps >= cfg.icmp_pps:
+            mark(data, 'ICMP_FLOOD', .75, {'packets': n, 'packets_per_sec': pps})
+        elif n >= 100 and duration >= 1 and pps >= cfg.flood_pps:
+            mark(data, 'FLOOD', .65, {'packets': n, 'packets_per_sec': pps})
+        if protocol in ('UDP', 'TCP') and dport == 53 and f.get('dns_long_queries', 0) >= cfg.dns_long_queries:
+            mark(data, 'DNS_TUNNELING', .6, {'long_queries': f['dns_long_queries'], 'query_length_threshold': 60})
+        if protocol == 'TCP' and duration > 0:
+            syns = f.get('syn_count', 0)
+            if syns >= cfg.syn_flood_packets and syns / duration >= cfg.syn_flood_pps and syns / n >= .9 and not f.get('reverse_synack', 0) and not f.get('reverse_payload_packets', 0):
+                mark(data, 'TCP_SYN_FLOOD', .65, {'syn_observations': syns, 'syn_per_second': syns/duration, 'reverse_synack': 0})
+            resets = f.get('tcp_rst', 0)
+            if resets >= cfg.reset_burst_packets and resets / n >= .8 and resets / duration >= 10:
+                mark(data, 'TCP_RESET_BURST', .5, {'reset_observations': resets, 'resets_per_second': resets/duration})
+        times = f['timestamps']
+        gaps = [b-a for a, b in zip(times, times[1:])]
+        if protocol in ('TCP', 'UDP') and dport != 53 and n >= cfg.beacon_min_packets and gaps:
+            avg = mean(gaps)
+            cv = pstdev(gaps) / avg if avg > 0 else math.inf
+            if 1 <= median(gaps) <= 3600 and cv <= cfg.beacon_max_cv and f['avg_packet_size'] <= 500:
+                mark(data, 'C2_BEACON', .6, {'median_interval_seconds': median(gaps), 'interval_cv': cv})
+        source, dest = ip_address(src), ip_address(dst)
+        if source.is_private and not source.is_loopback and dest.is_global and duration >= 10 and f['total_bytes'] >= cfg.exfil_bytes and f.get('directional_byte_ratio', 0) >= .9:
+            mark(data, 'POSSIBLE_EXFIL', .65, {'bytes': f['total_bytes'], 'directional_byte_ratio': f['directional_byte_ratio']})
+    return out
+
+
+def detect_cross_flow_patterns(analyzed_flows, config=None):
+    """Two overlapping fixed windows; group by flow start, not every packet."""
+    cfg = config or DetectionConfig()
+    for offset in (0, cfg.window_seconds / 2):
+        scans, attempts, flood = defaultdict(list), defaultdict(list), defaultdict(list)
+        posts = defaultdict(dict)
+        for key, data in analyzed_flows.items():
+            src, dst, sport, dport, proto = key
+            bucket = math.floor((data['start_time'] + offset) / cfg.window_seconds)
+            if proto == 'TCP' and ip_address(src).is_private and not ip_address(src).is_loopback and ip_address(dst).is_global:
+                for req in data.get('http_requests', []):
+                    if req['method']=='POST' and req['version']=='1.0':
+                        group=(math.floor((req['time']+offset)/cfg.window_seconds),src,req['host'])
+                        posts[group][key]=(data,req)
+            if proto == 'TCP' and data.get('syn_count', 0) and data['packet_count'] <= 4:
+                scans[(bucket, src)].append((key, data))
+            if proto == 'TCP' and data.get('syn_count', 0) and data['packet_count'] <= 10 and dport in AUTH_PORTS:
+                attempts[(bucket, src, dst, dport)].append((key, data))
+            if data['duration'] > 0 and data['duration'] <= cfg.window_seconds and data['packet_count'] >= 20:
+                flood[(bucket, dst, dport, proto)].append((key, data))
+        for (_,src,host), group in posts.items():
+            if len(group) >= cfg.http_post_flows:
+                for data, req in group.values():
+                    metrics={'http_host':host,'distinct_directional_flows':len(group),'window_seconds':cfg.window_seconds,'request_time':req['time']}
+                    if req['frame'] is not None: metrics['evidence_frame']=req['frame']
+                    mark(data,'HTTP_REPEATED_POST',.65,metrics)
+        for group in scans.values():
+            targets = len({(k[1], k[3]) for k, _ in group})
+            if targets >= cfg.scan_targets:
+                for _, data in group:
+                    mark(data, 'PORT_SCAN', .7, {'distinct_targets': targets, 'window_seconds': cfg.window_seconds})
+        for group in attempts.values():
+            if len(group) >= cfg.repeated_attempts:
+                for _, data in group:
+                    mark(data, 'BRUTE_FORCE', .55, {'short_connection_flows': len(group), 'window_seconds': cfg.window_seconds})
+        for group in flood.values():
+            sources = len({key[0] for key, _ in group})
+            aggregate_pps = sum(d['packet_count'] for _, d in group) / cfg.window_seconds
+            if sources >= cfg.ddos_sources and aggregate_pps >= cfg.flood_pps:
+                for _, data in group:
+                    mark(data, 'DDOS', .75, {'distinct_sources': sources, 'window_normalized_pps': aggregate_pps, 'window_seconds': cfg.window_seconds})
+    return expanded_cross_flow(analyzed_flows, cfg)
+
+
+# These groups use short directional flows and overlapping start-time windows.
+# They are heuristics, not protocol/authentication ground truth.
+LOCAL_SERVICES = AUTH_PORTS | {135, 139, 5985, 5986}
+UDP_EXCLUSIONS = {53, 67, 68, 123, 137, 138, 161, 162, 443, 1900, 5353, 5355}
+
+
+def expanded_cross_flow(flows, cfg):
+    for offset in (0, cfg.window_seconds / 2):
+        groups = defaultdict(list)
+        for key, d in flows.items():
+            src, dst, sp, dp, proto = key
+            if d['duration'] > cfg.window_seconds: continue
+            bucket = math.floor((d['start_time'] + offset) / cfg.window_seconds)
+            source, dest = ip_address(src), ip_address(dst)
+            if source.is_multicast or dest.is_multicast or source.is_loopback or dest.is_loopback: continue
+            def add(rule, *parts): groups[(rule,bucket,*parts)].append((key,d))
+            short_start = proto == 'TCP' and d.get('syn_count',0) and d['packet_count'] <= 10 and not d.get('tcp_payload_packets',0)
+            if short_start and not d.get('reverse_synack',0) and not d.get('reverse_payload_packets',0):
+                add('HORIZONTAL_SCAN',src,dp)
+                if dp in AUTH_PORTS: add('DISTRIBUTED_AUTH_ATTEMPTS',dst,dp)
+            if proto == 'TCP' and d.get('syn_count',0) and dp in LOCAL_SERVICES and source.is_private and dest.is_private:
+                add('INTERNAL_SERVICE_FANOUT',src)
+            if proto == 'UDP' and dp not in UDP_EXCLUSIONS and sp not in UDP_EXCLUSIONS and d['packet_count'] <= 3 and not d.get('reverse_packets',0) and dest.is_global:
+                add('UDP_PROBE_FANOUT',src)
+            if proto in ('TCP','UDP') and dp != 53 and (proto!='UDP' or dp not in UDP_EXCLUSIONS) and dp not in LOCAL_SERVICES and source.is_private and dest.is_global and d['duration'] <= 3 and d['total_bytes'] <= 4000 and (proto=='UDP' or d.get('syn_count',0)):
+                add('CROSS_FLOW_BEACON',src,dst,dp,proto)
+            if proto in ('TCP','UDP') and dp==53:
+                if d.get('dns_queries',0): add('DNS_TXT_BURST',src,dst)
+                if d.get('dns_long_queries',0): add('DNS_LONG_QUERY_FANOUT',src,dst)
+            if proto in ('TCP','UDP') and sp==53 and d.get('dns_responses',0): add('DNS_NXDOMAIN_BURST',dst,src)
+            if proto=='TCP' and d.get('http_rejections',0): add('HTTP_AUTH_REJECTION_BURST',dst,src,sp)
+            if proto in ('TCP','UDP') and source.is_private and dest.is_global and d['total_bytes'] >= 100_000:
+                add('POSSIBLE_AGGREGATE_EXFIL',src,dst)
+        for (rule,_,*parts), members in groups.items():
+            n=len(members); metrics={'distinct_directional_flows':n,'window_seconds':cfg.window_seconds}
+            fired=False
+            if rule in ('HORIZONTAL_SCAN','INTERNAL_SERVICE_FANOUT'):
+                hosts=len({k[1] for k,d in members}); metrics['distinct_destination_hosts']=hosts
+                fired=hosts >= (cfg.horizontal_scan_hosts if rule=='HORIZONTAL_SCAN' else cfg.internal_service_hosts)
+            elif rule=='DISTRIBUTED_AUTH_ATTEMPTS':
+                sources=len({k[0] for k,d in members}); metrics['distinct_sources']=sources; fired=sources>=cfg.distributed_auth_sources
+            elif rule=='UDP_PROBE_FANOUT':
+                targets=len({(k[1],k[3]) for k,d in members}); metrics['distinct_targets']=targets; fired=targets>=cfg.udp_probe_targets
+            elif rule=='CROSS_FLOW_BEACON' and n>=cfg.cross_flow_beacon_min:
+                times=sorted(d['start_time'] for k,d in members); gaps=[b-a for a,b in zip(times,times[1:])]
+                avg=mean(gaps) if gaps else 0; cv=pstdev(gaps)/avg if avg>0 else math.inf
+                if 2<=median(gaps)<=60 and cv<=cfg.beacon_max_cv:
+                    metrics.update(median_interval_seconds=median(gaps),interval_cv=cv); fired=True
+            elif rule in ('DNS_TXT_BURST','DNS_NXDOMAIN_BURST'):
+                field,total_field,threshold=('dns_txt','dns_queries',cfg.dns_txt_min) if rule=='DNS_TXT_BURST' else ('dns_nxdomain','dns_responses',cfg.dns_nxdomain_min)
+                hits=sum(d.get(field,0) for k,d in members); total=sum(d.get(total_field,0) for k,d in members)
+                metrics.update(observations=hits,total_dns_observations=total,ratio=hits/total if total else 0)
+                fired=hits>=threshold and total>0 and hits/total>=.8
+            elif rule=='DNS_LONG_QUERY_FANOUT': fired=n>=cfg.dns_long_query_flows
+            elif rule=='HTTP_AUTH_REJECTION_BURST': fired=n>=cfg.http_rejection_flows
+            elif rule=='POSSIBLE_AGGREGATE_EXFIL':
+                sent=sum(d['total_bytes'] for k,d in members); reverse=sum(d.get('reverse_bytes',0) for k,d in members)
+                ratio=sent/(sent+reverse) if sent+reverse else 0
+                metrics.update(bytes=sent,directional_byte_ratio=ratio); fired=n>=cfg.aggregate_exfil_flows and sent>=cfg.aggregate_exfil_bytes and ratio>=.9
+            if fired:
+                for key,d in members: mark(d,rule,.55,metrics)
+    return flows

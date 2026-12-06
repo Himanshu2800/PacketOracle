@@ -1,0 +1,296 @@
+{
+  "engine_sha256": "384c84d26cf3a7ffee5d58d36d187251d3e877879acbf47365a2bf058cb3f2f4",
+  "manifest_sha256": "e1e015fc1b182e532a33d84f0c137a9df7567adb4c0231658b804a08cb5a421f",
+  "cases": [
+    {
+      "id": "encoded-0",
+      "sha256": "928a3a1d36a61673e1cab6fc3a0b2e030df9d9b3ddbd49f2b2b15b6b23cfb0f5",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{ltdmlcyv9q3klzes7efoxi3n}"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000991
+    },
+    {
+      "id": "reassembly-0",
+      "sha256": "a5edb6d424aff2665e64644feae8d89f7714cb45f848712aa2f3493cead5beea",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{nwjaks60oaugjewii4nyz0xr}"
+        ],
+        "frames": [
+          1,
+          2
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000483
+    },
+    {
+      "id": "wifi-0",
+      "sha256": "2f163d18d4ccad2c01f071ad5e604d46dbcf6b8963cb5c8ffa7def49cc23a934",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "Lab-80768"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "802.11 beacon/probe-response advertised metadata"
+      },
+      "warnings": [],
+      "seconds": 0.000104
+    },
+    {
+      "id": "stego-0",
+      "sha256": "0b9f8f057310378af5e3a8101f4cc693a10db443d57c8e8ab821b87195042790",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{0edl8wv3aiqfh2856bprmpkn}"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.006385
+    },
+    {
+      "id": "encoded-1",
+      "sha256": "199f2d46fd8f02e6b480ce97a44849ca03bb4863a405c04a33ea48c27c69e3a1",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{586li5kxgvc14xclr2hd8lzf}"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000453
+    },
+    {
+      "id": "reassembly-1",
+      "sha256": "656e81fab0a94d196eec1943930fecf930a5608eabdc78b0cff47e9115927a04",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{dro1q1ytwgynxexvlnk20ex0}"
+        ],
+        "frames": [
+          1,
+          2
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.00029
+    },
+    {
+      "id": "wifi-1",
+      "sha256": "5f11271793046087051db9fe2ff6cd41834d850d0d3202d19ec6b60c974612cf",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "Lab-86291"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "802.11 beacon/probe-response advertised metadata"
+      },
+      "warnings": [],
+      "seconds": 9.6e-05
+    },
+    {
+      "id": "stego-1",
+      "sha256": "0f564c1f47bea9c8ac711bc852b22215d90d8d2c52ab14b11539f1e14dd3dcee",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{r2py6hxbrph9jj55ge71lriq}"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.001041
+    },
+    {
+      "id": "encoded-2",
+      "sha256": "2af0d7d8331674487549a33b0c9cd976c0ef067d70c1bb5f73a406730f718d75",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{0hey3oochxf6xjqoi7bpjzg8}"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000293
+    },
+    {
+      "id": "reassembly-2",
+      "sha256": "23fd3763fc81a5951c88ba9a56da76d44610279d34df7dd431e12652aef32ebd",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{bl8sbwz1cwvty8sv8wuvjuho}"
+        ],
+        "frames": [
+          1,
+          2
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000277
+    },
+    {
+      "id": "wifi-2",
+      "sha256": "d3880d53ebc47f745c9c1587d0a055b3c14466bb71e70242483cecc5a0d9416e",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "Lab-39738"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "802.11 beacon/probe-response advertised metadata"
+      },
+      "warnings": [],
+      "seconds": 8.9e-05
+    },
+    {
+      "id": "stego-2",
+      "sha256": "a5b8ff85f182e2eaf9c8e15fa4e9f71b478822d219541fe58a6c81f66b8ffc44",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{gkshevywbo1eea4ee2jdw9qk}"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.001006
+    },
+    {
+      "id": "encoded-3",
+      "sha256": "9c2043ef641e69d60a820d4ff9d754ac87543ef775af966b24c602740d34cd89",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{qu36ma6w7prrdn2iayf18eb2}"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000259
+    },
+    {
+      "id": "reassembly-3",
+      "sha256": "f83b3c0d4cacf9e00a9adea2c8565e4a48ac98af65904e1c71a9238d8615a714",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{4s1ndkdicjy8xcekwk3yuge3}"
+        ],
+        "frames": [
+          1,
+          2
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000297
+    },
+    {
+      "id": "wifi-3",
+      "sha256": "4acf2f2eb9cc6c47ea11656e8d032933f3f823b30ad185c46632a5b94e4d6430",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "Lab-14785"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "802.11 beacon/probe-response advertised metadata"
+      },
+      "warnings": [],
+      "seconds": 8.8e-05
+    },
+    {
+      "id": "stego-3",
+      "sha256": "c394e5723b2b0ac45e395a9a202d673eb4d93d083437864e8592a79f4a769bf9",
+      "answer": {
+        "status": "candidate",
+        "values": [
+          "CTF{1s3zas5wnq1s75rf3dzyi1yb}"
+        ],
+        "frames": [
+          1
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000948
+    },
+    {
+      "id": "negative",
+      "sha256": "fe96ff47eb71e3c6ae069c22ee5ce104004e9ac8f3f7d1b582f9fbd98fed1774",
+      "answer": {
+        "status": "not_found",
+        "values": [],
+        "frames": [],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000158
+    },
+    {
+      "id": "ambiguous",
+      "sha256": "a58f60a0813a388d437a5e432299bb3d79734b2917e72ab70b57a545242c0c4d",
+      "answer": {
+        "status": "ambiguous",
+        "values": [
+          "CTF{4ynkwhdg0msjt1px5i41tvi6}",
+          "CTF{bn4zll62l551cvgfm2zt51gq}"
+        ],
+        "frames": [
+          1,
+          2
+        ],
+        "method": "flag pattern and bounded decoding"
+      },
+      "warnings": [],
+      "seconds": 0.000216
+    }
+  ]
+}

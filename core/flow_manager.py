@@ -1,0 +1,40 @@
+"""Directional five-tuple aggregation with bounded flow count."""
+
+
+def build_flows(parsed_packets, max_flows=100_000):
+    flows = {}
+    for pkt in parsed_packets:
+        key = (pkt['src'], pkt['dst'], pkt['sport'], pkt['dport'], pkt['protocol'])
+        t = pkt['time']
+        if key not in flows:
+            if len(flows) >= max_flows:
+                raise ValueError(f'Flow limit ({max_flows}) exceeded; no report written')
+            flows[key] = dict(start_time=t, end_time=t, packet_count=0,
+                              total_bytes=0, timestamps=[], packet_sizes=[],
+                              syn_count=0, dns_long_queries=0, dns_queries=0, http_requests=[], tcp_rst=0, tcp_synack=0,
+                              tcp_payload_packets=0, dns_responses=0, dns_nxdomain=0, dns_txt=0, http_rejections=0)
+        f = flows[key]
+        f['start_time'] = min(f['start_time'], t)
+        f['end_time'] = max(f['end_time'], t)
+        f['packet_count'] += 1
+        f['total_bytes'] += pkt['length']
+        f['timestamps'].append(t)
+        f['packet_sizes'].append(pkt['length'])
+        f['syn_count'] += int(pkt.get('syn', False))
+        flags = pkt.get('tcp_flags', 0)
+        f['tcp_rst'] += int(bool(flags & 4))
+        f['tcp_synack'] += int(flags & 18 == 18)
+        f['tcp_payload_packets'] += int(pkt.get('payload_length', 0) > 0)
+        f['dns_responses'] += int(pkt.get('dns_response', False))
+        f['dns_nxdomain'] += int(pkt.get('dns_nxdomain', False))
+        f['dns_txt'] += int(pkt.get('dns_txt', False))
+        f['http_rejections'] += int(pkt.get('http_status') in (401,403,407))
+        length = pkt.get('dns_length', 0)
+        f['dns_queries'] += int(length > 0)
+        f['dns_long_queries'] += int(length >= 60)
+        meta = pkt.get('http_request')
+        if meta and len(f['http_requests']) < 8:
+            signature = (meta['host'], meta['method'], meta['version'])
+            if not any((m['host'],m['method'],m['version']) == signature for m in f['http_requests']):
+                f['http_requests'].append({**meta, 'time': t, 'frame': pkt.get('frame')})
+    return flows

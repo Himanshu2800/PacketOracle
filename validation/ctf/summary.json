@@ -1,0 +1,131 @@
+{
+  "current_release": {
+    "synthetic_regression": {
+      "passed": 45,
+      "total": 45
+    },
+    "prospective_synthetic_holdout": {
+      "passed": 18,
+      "total": 18,
+      "independent": false
+    },
+    "unit_and_integration_tests": {
+      "passed": 39,
+      "failed": 0,
+      "skipped": 1
+    },
+    "external_candidates": {
+      "listed": 50,
+      "newly_tested": 0
+    },
+    "engine_sha256": "384c84d26cf3a7ffee5d58d36d187251d3e877879acbf47365a2bf058cb3f2f4"
+  },
+  "historical_previous_release": {
+    "total_cases": 50,
+    "passed": 50,
+    "synthetic": {
+      "cases": 45,
+      "passed": 45,
+      "categories": {
+        "plain": {
+          "total": 3,
+          "passed": 3
+        },
+        "base64": {
+          "total": 3,
+          "passed": 3
+        },
+        "base32": {
+          "total": 3,
+          "passed": 3
+        },
+        "hex": {
+          "total": 3,
+          "passed": 3
+        },
+        "binary": {
+          "total": 3,
+          "passed": 3
+        },
+        "rot13": {
+          "total": 3,
+          "passed": 3
+        },
+        "reverse": {
+          "total": 3,
+          "passed": 3
+        },
+        "nested": {
+          "total": 3,
+          "passed": 3
+        },
+        "gzip": {
+          "total": 3,
+          "passed": 3
+        },
+        "zip": {
+          "total": 3,
+          "passed": 3
+        },
+        "tcp_reorder": {
+          "total": 3,
+          "passed": 3
+        },
+        "icmp_sequence": {
+          "total": 3,
+          "passed": 3
+        },
+        "dns_chunks": {
+          "total": 3,
+          "passed": 3
+        },
+        "question": {
+          "total": 3,
+          "passed": 3
+        },
+        "negative": {
+          "total": 3,
+          "passed": 3
+        }
+      }
+    },
+    "external": {
+      "cases": 5,
+      "passed": 5,
+      "categories": {
+        "http_cleartext": {
+          "total": 1,
+          "passed": 1
+        },
+        "http_file": {
+          "total": 1,
+          "passed": 1
+        },
+        "icmp_sequence": {
+          "total": 1,
+          "passed": 1
+        },
+        "http_base64_parts": {
+          "total": 1,
+          "passed": 1
+        },
+        "http_explicit_xor_key": {
+          "total": 1,
+          "passed": 1
+        }
+      },
+      "source": "https://github.com/joshbrunty/CTF-training/tree/main/05-Networking-and-Packet-Analysis"
+    },
+    "positive_flag_cases": 44,
+    "positive_question_cases": 3,
+    "negative_or_unsupported_cases": 3,
+    "unit_tests_passed": 31,
+    "unit_tests_skipped": 1,
+    "limitations": [
+      "Development corpus, not independent blind holdout",
+      "External labels manually reconstructed, not officially submitted",
+      "Scapy unavailable; existing DFIR integration test skipped",
+      "No live NIDS, TLS decryption, USB, RTP, SMB, Wi-Fi or AI implemented"
+    ]
+  }
+}

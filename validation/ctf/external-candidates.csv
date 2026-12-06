@@ -1,0 +1,51 @@
+challenge,event_or_collection,source_kind,source_url,status
+Eternally_Pwned_Infiltration,WolvCTF 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+iot,BYUCTF 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+black_rat,snakeCTF 2023,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Encoded_Party,snakeCTF 2024 Quals,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+HID,N0PSctf 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+ordinary_keyboard,snakeCTF 2024 Quals,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Bad_Habit,GCC 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Elbonia,PatriotCTF 2023,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Contact Us,CSAW 2021 Quals,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Lazy Leaks,CSAW 2021 Quals,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Conti,CSAW 2022 Quals,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+weirdtraffic_forensics,USC 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+pcap_busterz_2,Pearl 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+I_wanna_be_a_streamer,WaniCTF 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+pineapple,USC 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Mafia_at_the_end_1,PwnMe 2025 Quals,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+conversations,TJCTF 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Slingshot,PatriotCTF 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Oh_Man,Wargames.MY 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+loud_packets,TJCTF 2026,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Read_The_EULA,PatriotCTF 2023,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Exfil,PatriotCTF 2022,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+Gotta_Ping_Em_All,PatriotCTF 2023,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+keyboard,UTCTF 2024,competition challenge index,https://ctf42.online/techniques/pcap/,not downloaded or evaluated
+ot-ctf-archive-misc-ics-bsides-algiers-2025-hart,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-archive-misc-ics-bsides-algiers-2025-hart.md,not downloaded or evaluated
+ot-ctf-archive-misc-ics-cryovault-2026-ghost-13,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-archive-misc-ics-cryovault-2026-ghost-13.md,not downloaded or evaluated
+ot-ctf-archive-misc-ics-kubstu-2026-echoes-of-the-plc,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-archive-misc-ics-kubstu-2026-echoes-of-the-plc.md,not downloaded or evaluated
+ot-ctf-archive-misc-ics-mapna-2024-plc-i,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-archive-misc-ics-mapna-2024-plc-i.md,not downloaded or evaluated
+ot-ctf-archive-misc-ics-mapna-2024-plc-ii,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-archive-misc-ics-mapna-2024-plc-ii.md,not downloaded or evaluated
+ot-ctf-archive-misc-ics-shakti-2025-lostinabuilding,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-archive-misc-ics-shakti-2025-lostinabuilding.md,not downloaded or evaluated
+ot-ctf-bi0s-2025-water-tank,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-bi0s-2025-water-tank.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-ciscn-2023-modbus,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-ciscn-2023-modbus.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-ciscn-2024-finals-ics-register,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-ciscn-2024-finals-ics-register.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-fujian-data-security-2023-modb,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-fujian-data-security-2023-modb.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-panda-cup-2024-quals-ics-keep,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-panda-cup-2024-quals-ics-keep.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-qiangwang-cup-youth-2024-machi,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-qiangwang-cup-youth-2024-machi.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-vctf-2025-iec104,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-vctf-2025-iec104.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-vctf-2025-modbus-machine,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-vctf-2025-modbus-machine.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-zhejiang-2026-easy-mms,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-zhejiang-2026-easy-mms.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-zhejiang-2026-easy-modbus,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-zhejiang-2026-easy-modbus.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-zhejiang-2026-malicious-scan,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-zhejiang-2026-malicious-scan.md,not downloaded or evaluated
+ot-ctf-cn-competitions-misc-zhejiang-2026-pinpoint-the-pro,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cn-competitions-misc-zhejiang-2026-pinpoint-the-pro.md,not downloaded or evaluated
+ot-ctf-cs2026-interlock-witness,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cs2026-interlock-witness.md,not downloaded or evaluated
+ot-ctf-cs2026-operation-blackout,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cs2026-operation-blackout.md,not downloaded or evaluated
+ot-ctf-cs2026-silent-breaker,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cs2026-silent-breaker.md,not downloaded or evaluated
+ot-ctf-cs2026-water-hammer-reconciliation,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-cs2026-water-hammer-reconciliation.md,not downloaded or evaluated
+ot-ctf-csaw-2021-quals-a-pain-in-the-bac-net,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-csaw-2021-quals-a-pain-in-the-bac-net.md,not downloaded or evaluated
+ot-ctf-csaw-2021-quals-the-magic-modbus,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-csaw-2021-quals-the-magic-modbus.md,not downloaded or evaluated
+ot-ctf-curupira-3-clm-dnp3,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-curupira-3-clm-dnp3.md,not downloaded or evaluated
+ot-ctf-curupira-3-lit-iec-104,ICS-PCAP-Challenges,guided CTF archive entry,https://github.com/SackOfHacks/ICS-PCAP-Challenges/blob/main/challenges/ot-ctf-curupira-3-lit-iec-104.md,not downloaded or evaluated

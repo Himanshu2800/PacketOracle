@@ -1,0 +1,337 @@
+{
+  "total": 18,
+  "passed": 18,
+  "prediction_sha256": "1a359f2e98e1e6f316a1e5ac0f53081248032d196803412215f58a6f284eb5e2",
+  "labels_sha256": "f481727e36ec587a5d509408452c8e398bf714a14fa1b6e381365fd8bedf926d",
+  "engine_sha256": "384c84d26cf3a7ffee5d58d36d187251d3e877879acbf47365a2bf058cb3f2f4",
+  "cases": [
+    {
+      "id": "encoded-0",
+      "passed": true,
+      "expected": [
+        "CTF{ltdmlcyv9q3klzes7efoxi3n}"
+      ],
+      "actual": [
+        "CTF{ltdmlcyv9q3klzes7efoxi3n}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "reassembly-0",
+      "passed": true,
+      "expected": [
+        "CTF{nwjaks60oaugjewii4nyz0xr}"
+      ],
+      "actual": [
+        "CTF{nwjaks60oaugjewii4nyz0xr}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1,
+        2
+      ],
+      "actual_frames": [
+        1,
+        2
+      ],
+      "error": null
+    },
+    {
+      "id": "wifi-0",
+      "passed": true,
+      "expected": [
+        "Lab-80768"
+      ],
+      "actual": [
+        "Lab-80768"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "stego-0",
+      "passed": true,
+      "expected": [
+        "CTF{0edl8wv3aiqfh2856bprmpkn}"
+      ],
+      "actual": [
+        "CTF{0edl8wv3aiqfh2856bprmpkn}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "encoded-1",
+      "passed": true,
+      "expected": [
+        "CTF{586li5kxgvc14xclr2hd8lzf}"
+      ],
+      "actual": [
+        "CTF{586li5kxgvc14xclr2hd8lzf}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "reassembly-1",
+      "passed": true,
+      "expected": [
+        "CTF{dro1q1ytwgynxexvlnk20ex0}"
+      ],
+      "actual": [
+        "CTF{dro1q1ytwgynxexvlnk20ex0}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1,
+        2
+      ],
+      "actual_frames": [
+        1,
+        2
+      ],
+      "error": null
+    },
+    {
+      "id": "wifi-1",
+      "passed": true,
+      "expected": [
+        "Lab-86291"
+      ],
+      "actual": [
+        "Lab-86291"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "stego-1",
+      "passed": true,
+      "expected": [
+        "CTF{r2py6hxbrph9jj55ge71lriq}"
+      ],
+      "actual": [
+        "CTF{r2py6hxbrph9jj55ge71lriq}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "encoded-2",
+      "passed": true,
+      "expected": [
+        "CTF{0hey3oochxf6xjqoi7bpjzg8}"
+      ],
+      "actual": [
+        "CTF{0hey3oochxf6xjqoi7bpjzg8}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "reassembly-2",
+      "passed": true,
+      "expected": [
+        "CTF{bl8sbwz1cwvty8sv8wuvjuho}"
+      ],
+      "actual": [
+        "CTF{bl8sbwz1cwvty8sv8wuvjuho}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1,
+        2
+      ],
+      "actual_frames": [
+        1,
+        2
+      ],
+      "error": null
+    },
+    {
+      "id": "wifi-2",
+      "passed": true,
+      "expected": [
+        "Lab-39738"
+      ],
+      "actual": [
+        "Lab-39738"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "stego-2",
+      "passed": true,
+      "expected": [
+        "CTF{gkshevywbo1eea4ee2jdw9qk}"
+      ],
+      "actual": [
+        "CTF{gkshevywbo1eea4ee2jdw9qk}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "encoded-3",
+      "passed": true,
+      "expected": [
+        "CTF{qu36ma6w7prrdn2iayf18eb2}"
+      ],
+      "actual": [
+        "CTF{qu36ma6w7prrdn2iayf18eb2}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "reassembly-3",
+      "passed": true,
+      "expected": [
+        "CTF{4s1ndkdicjy8xcekwk3yuge3}"
+      ],
+      "actual": [
+        "CTF{4s1ndkdicjy8xcekwk3yuge3}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1,
+        2
+      ],
+      "actual_frames": [
+        1,
+        2
+      ],
+      "error": null
+    },
+    {
+      "id": "wifi-3",
+      "passed": true,
+      "expected": [
+        "Lab-14785"
+      ],
+      "actual": [
+        "Lab-14785"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "stego-3",
+      "passed": true,
+      "expected": [
+        "CTF{1s3zas5wnq1s75rf3dzyi1yb}"
+      ],
+      "actual": [
+        "CTF{1s3zas5wnq1s75rf3dzyi1yb}"
+      ],
+      "status": "candidate",
+      "required_frames": [
+        1
+      ],
+      "actual_frames": [
+        1
+      ],
+      "error": null
+    },
+    {
+      "id": "negative",
+      "passed": true,
+      "expected": [],
+      "actual": [],
+      "status": "not_found",
+      "required_frames": [],
+      "actual_frames": [],
+      "error": null
+    },
+    {
+      "id": "ambiguous",
+      "passed": true,
+      "expected": [
+        "CTF{4ynkwhdg0msjt1px5i41tvi6}",
+        "CTF{bn4zll62l551cvgfm2zt51gq}"
+      ],
+      "actual": [
+        "CTF{4ynkwhdg0msjt1px5i41tvi6}",
+        "CTF{bn4zll62l551cvgfm2zt51gq}"
+      ],
+      "status": "ambiguous",
+      "required_frames": [
+        1,
+        2
+      ],
+      "actual_frames": [
+        1,
+        2
+      ],
+      "error": null
+    }
+  ]
+}

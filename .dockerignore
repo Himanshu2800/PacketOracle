@@ -1,0 +1,11 @@
+.git
+.venv
+venv
+**/__pycache__
+**/*.pyc
+reports
+sample_data
+*.pcap
+*.pcapng
+*.mmdb
+.env

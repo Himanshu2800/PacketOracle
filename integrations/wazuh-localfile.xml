@@ -1,0 +1,5 @@
+<!-- Merge inside the agent's ossec_config; choose an accessible actual path. -->
+<localfile>
+  <log_format>json</log_format>
+  <location>/var/log/pcap-triage/findings.ndjson</location>
+</localfile>

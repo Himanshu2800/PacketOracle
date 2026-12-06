@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+*.mmdb
+GeoLite2-City_*/
+.env
+reports/*
+!reports/.gitkeep
+validation/generated/
+validation/fixture-results.json
+validation/local-performance.json
+.DS_Store
+.idea/
+.vscode/
+
+# Public third-party CTF training files (download locally)
+validation/ctf/external/
+
+# Keep private TLS session secrets out of source control
+*.keylog
+*.keys
+sslkeylog.log

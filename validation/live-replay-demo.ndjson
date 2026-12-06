@@ -1,0 +1,1 @@
+{"schema": "packetoracle.live.v1", "window": 1, "start": 1700000000.0, "end": 1700000000.0, "complete": true, "summary": {"total_events": 0, "total_flows": 1, "unique_behaviors": [], "behavior_counts": {}, "all_rule_counts": {}}, "stats": {"parsed": 1, "unparsed": 0, "application_drops": 0}, "alerts": []}

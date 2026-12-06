@@ -1,0 +1,128 @@
+[
+  {
+    "id": "encoded-0",
+    "capture": "encoded-0.pcap",
+    "sha256": "928a3a1d36a61673e1cab6fc3a0b2e030df9d9b3ddbd49f2b2b15b6b23cfb0f5",
+    "question": "find flag",
+    "stego": false
+  },
+  {
+    "id": "reassembly-0",
+    "capture": "reassembly-0.pcap",
+    "sha256": "a5edb6d424aff2665e64644feae8d89f7714cb45f848712aa2f3493cead5beea",
+    "question": "find flag",
+    "stego": false
+  },
+  {
+    "id": "wifi-0",
+    "capture": "wifi-0.pcap",
+    "sha256": "2f163d18d4ccad2c01f071ad5e604d46dbcf6b8963cb5c8ffa7def49cc23a934",
+    "question": "What is the SSID?",
+    "stego": false
+  },
+  {
+    "id": "stego-0",
+    "capture": "stego-0.pcap",
+    "sha256": "0b9f8f057310378af5e3a8101f4cc693a10db443d57c8e8ab821b87195042790",
+    "question": "find flag",
+    "stego": true
+  },
+  {
+    "id": "encoded-1",
+    "capture": "encoded-1.pcap",
+    "sha256": "199f2d46fd8f02e6b480ce97a44849ca03bb4863a405c04a33ea48c27c69e3a1",
+    "question": "find flag",
+    "stego": false
+  },
+  {
+    "id": "reassembly-1",
+    "capture": "reassembly-1.pcap",
+    "sha256": "656e81fab0a94d196eec1943930fecf930a5608eabdc78b0cff47e9115927a04",
+    "question": "find flag",
+    "stego": false
+  },
+  {
+    "id": "wifi-1",
+    "capture": "wifi-1.pcap",
+    "sha256": "5f11271793046087051db9fe2ff6cd41834d850d0d3202d19ec6b60c974612cf",
+    "question": "What is the SSID?",
+    "stego": false
+  },
+  {
+    "id": "stego-1",
+    "capture": "stego-1.pcap",
+    "sha256": "0f564c1f47bea9c8ac711bc852b22215d90d8d2c52ab14b11539f1e14dd3dcee",
+    "question": "find flag",
+    "stego": true
+  },
+  {
+    "id": "encoded-2",
+    "capture": "encoded-2.pcap",
+    "sha256": "2af0d7d8331674487549a33b0c9cd976c0ef067d70c1bb5f73a406730f718d75",
+    "question": "find flag",
+    "stego": false
+  },
+  {
+    "id": "reassembly-2",
+    "capture": "reassembly-2.pcap",
+    "sha256": "23fd3763fc81a5951c88ba9a56da76d44610279d34df7dd431e12652aef32ebd",
+    "question": "find flag",
+    "stego": false
+  },
+  {
+    "id": "wifi-2",
+    "capture": "wifi-2.pcap",
+    "sha256": "d3880d53ebc47f745c9c1587d0a055b3c14466bb71e70242483cecc5a0d9416e",
+    "question": "What is the SSID?",
+    "stego": false
+  },
+  {
+    "id": "stego-2",
+    "capture": "stego-2.pcap",
+    "sha256": "a5b8ff85f182e2eaf9c8e15fa4e9f71b478822d219541fe58a6c81f66b8ffc44",
+    "question": "find flag",
+    "stego": true
+  },
+  {
+    "id": "encoded-3",
+    "capture": "encoded-3.pcap",
+    "sha256": "9c2043ef641e69d60a820d4ff9d754ac87543ef775af966b24c602740d34cd89",
+    "question": "find flag",
+    "stego": false
+  },
+  {
+    "id": "reassembly-3",
+    "capture": "reassembly-3.pcap",
+    "sha256": "f83b3c0d4cacf9e00a9adea2c8565e4a48ac98af65904e1c71a9238d8615a714",
+    "question": "find flag",
+    "stego": false
+  },
+  {
+    "id": "wifi-3",
+    "capture": "wifi-3.pcap",
+    "sha256": "4acf2f2eb9cc6c47ea11656e8d032933f3f823b30ad185c46632a5b94e4d6430",
+    "question": "What is the SSID?",
+    "stego": false
+  },
+  {
+    "id": "stego-3",
+    "capture": "stego-3.pcap",
+    "sha256": "c394e5723b2b0ac45e395a9a202d673eb4d93d083437864e8592a79f4a769bf9",
+    "question": "find flag",
+    "stego": true
+  },
+  {
+    "id": "negative",
+    "capture": "negative.pcap",
+    "sha256": "fe96ff47eb71e3c6ae069c22ee5ce104004e9ac8f3f7d1b582f9fbd98fed1774",
+    "question": "find flag",
+    "stego": false
+  },
+  {
+    "id": "ambiguous",
+    "capture": "ambiguous.pcap",
+    "sha256": "a58f60a0813a388d437a5e432299bb3d79734b2917e72ab70b57a545242c0c4d",
+    "question": "find flag",
+    "stego": false
+  }
+]

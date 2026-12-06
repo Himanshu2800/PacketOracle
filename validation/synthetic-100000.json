@@ -1,0 +1,9 @@
+{
+  "mode": "synthetic_parsed_packet_pipeline",
+  "packets": 100000,
+  "flows": 1000,
+  "elapsed_seconds": 0.9057941479999272,
+  "packets_per_second": 110400.3599723058,
+  "tracemalloc_peak_bytes": 7262918,
+  "note": "Includes Python flow aggregation and detection with tracemalloc overhead; excludes PCAP parsing, sessions, IOC, GeoIP and disk I/O. Not production throughput."
+}
