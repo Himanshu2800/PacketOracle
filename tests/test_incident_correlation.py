@@ -22,9 +22,14 @@ class IncidentCorrelationTests(unittest.TestCase):
             (f['rule'], f['metrics']) for f in callbacks[1]['findings']], client='10.0.0.2')
         [incident] = correlate_incidents([download, *callbacks, different_client])
         self.assertEqual(incident['severity'], 'high')
-        self.assertEqual(incident['flow_finding_ids'], ['200', '400', '600', 'download'])
+        self.assertEqual(incident['sample_flow_finding_ids'], ['200', '400', '600', 'download'])
         self.assertEqual(incident['periodic_evidence_frames'], [200, 400, 600])
         self.assertEqual(correlate_incidents([download, *callbacks[:3]]), [])
+        for callback in callbacks[1:]:
+            for finding in callback['findings'][:2]:
+                finding['metrics']['request_time'] += 6 * 3600
+        [delayed] = correlate_incidents([download, *callbacks])
+        self.assertEqual((delayed['severity'], delayed['score']), ('medium', .65))
         group = next(g for g in group_findings(callbacks)['groups'] if g['rule'] == 'HTTP_CALLBACK')
         self.assertEqual(group['flow_count'], 4)
         self.assertEqual(len(group['rules']), 3)
