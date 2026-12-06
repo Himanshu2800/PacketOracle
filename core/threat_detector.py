@@ -47,6 +47,7 @@ class DetectionConfig:
 
 
 RULES = {
+    'HTTP_DIRECT_IP_UPLOAD': ('medium', 'T1041', 'Large cleartext multipart POST to a literal public IP with outbound-dominant traffic; upload intent is unverified'),
     'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
     'IOC_IP_MATCH': ('medium', None, 'A flow endpoint exactly matches an operator-supplied IP indicator; verify indicator context'),
     'IOC_NETWORK_NAME_MATCH': ('medium', None, 'An operator-supplied domain matched a DNS query or visible TLS server name'),
