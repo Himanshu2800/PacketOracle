@@ -1,6 +1,9 @@
 """Single-user, loopback-only console; no cloud calls, shell or remote access."""
 import asyncio, importlib.util, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, threading, time
 from pathlib import Path
+from contextvars import ContextVar
+from urllib.parse import urlsplit
+import hashlib, hmac
 from typing import Literal
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
@@ -16,6 +19,40 @@ MAX_ACTIVE=2
 TOKEN=secrets.token_urlsafe(32)
 STORE=tempfile.TemporaryDirectory(prefix='packetoracle-console-')
 CASES={}; LOCK=threading.RLock()
+PUBLIC_ORIGIN=os.environ.get('PACKETORACLE_PUBLIC_ORIGIN','').rstrip('/')
+PUBLIC=bool(PUBLIC_ORIGIN)
+ORIGIN=urlsplit(PUBLIC_ORIGIN)
+if PUBLIC and (sys.platform!='linux' or not ORIGIN.hostname or ORIGIN.username or ORIGIN.password or ORIGIN.path or ORIGIN.query or ORIGIN.fragment or (ORIGIN.scheme!='https' and not (ORIGIN.scheme=='http' and ORIGIN.hostname=='127.0.0.1'))):
+    raise RuntimeError('Public mode requires Linux and an HTTPS origin (loopback HTTP for development only)')
+COOKIE='__Host-packetoracle' if ORIGIN.scheme=='https' else 'packetoracle_dev'
+SECRET=secrets.token_bytes(32)
+OWNER=ContextVar('case_owner',default=None)
+TTL=900
+SESSION_TTL=3600
+CREATION_RATES={}
+def session_token():
+    value=f'{int(time.time())}.{secrets.token_urlsafe(32)}'
+    return value+'.'+hmac.new(SECRET,value.encode(),hashlib.sha256).hexdigest()
+
+def valid_session(value):
+    if not re.fullmatch(r'[0-9]{1,12}\.[A-Za-z0-9_-]{43}\.[0-9a-f]{64}',value or ''):
+        return False
+    stamp,_,signature=value.split('.')
+    if not 0<=time.time()-int(stamp)<SESSION_TTL:return False
+    return secrets.compare_digest(signature,hmac.new(SECRET,value.rsplit('.',1)[0].encode(),hashlib.sha256).hexdigest())
+
+def expire_cases():
+    with LOCK:
+        for cid,c in list(CASES.items()):
+            if c['status'] not in ('running','stopping') and not c['uploading'] and c.get('expires',float('inf'))<=time.monotonic():
+                shutil.rmtree(c['root'],ignore_errors=True);del CASES[cid]
+
+async def sweep():
+    while True:
+        await asyncio.sleep(15)
+        await asyncio.to_thread(expire_cases)
+
+
 app=FastAPI(title='PacketOracle Local Console',docs_url=None,redoc_url=None,openapi_url=None)
 
 class Options(BaseModel):
@@ -39,6 +76,33 @@ class Options(BaseModel):
 @app.middleware('http')
 async def local_only(request:Request,call_next):
     host=request.headers.get('host','')
+    if PUBLIC:
+        if host.lower()!=ORIGIN.netloc.lower():return HTMLResponse('Invalid host',403)
+        origin=request.headers.get('origin')
+        if origin and origin!=PUBLIC_ORIGIN:return HTMLResponse('Cross-origin request rejected',403)
+        session=request.cookies.get(COOKIE,'')
+        if request.url.path.startswith('/api/'):
+            if not valid_session(session) or not secrets.compare_digest(request.headers.get('x-console-token','').encode(),session.encode()):
+                return HTMLResponse('Anonymous session required; reload the page',403)
+            if request.method=='POST' and request.url.path.endswith('/start'):
+                length=request.headers.get('content-length','')
+                if not length.isdecimal() or len(length)>8 or int(length)>16384:return HTMLResponse('Options body exceeds limit or has no length',413)
+            if request.method=='POST' and request.url.path=='/api/cases':
+                ip=request.client.host if request.client else 'unknown'
+                now=time.monotonic()
+                with LOCK:
+                    for k,(_,until) in list(CREATION_RATES.items()):
+                        if until<=now:del CREATION_RATES[k]
+                    count,until=CREATION_RATES.get(ip,(0,now+60))
+                    if count>=6 or (ip not in CREATION_RATES and len(CREATION_RATES)>=2048):
+                        return HTMLResponse('Case creation rate limited',429)
+                    CREATION_RATES[ip]=(count+1,until)
+        owner=OWNER.set(session if valid_session(session) else None)
+        try:response=await call_next(request)
+        finally:OWNER.reset(owner)
+        response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
+                                 'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"})
+        return response
     if not re.fullmatch(r'(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?',host,re.I):
         return HTMLResponse('Loopback access only',403)
     origin=request.headers.get('origin')
@@ -51,7 +115,15 @@ async def local_only(request:Request,call_next):
     return response
 
 @app.get('/')
-def home():return HTMLResponse((STATIC/'index.html').read_text(encoding='utf-8').replace('__TOKEN__',TOKEN))
+def home(request:Request):
+    page=(STATIC/'index.html').read_text(encoding='utf-8')
+    if not PUBLIC:return HTMLResponse(page.replace('__TOKEN__',TOKEN))
+    session=request.cookies.get(COOKIE,'')
+    if not valid_session(session):session=session_token()
+    page=page.replace('__TOKEN__',session).replace('Local-only workspace','Anonymous web workspace').replace('Evidence stays on this machine.','Uploads processed on the server; results expire after 15 minutes. Download what you need.').replace('PACKETORACLE // LOCAL INVESTIGATION TOOL','PACKETORACLE // ANONYMOUS PCAP ANALYSIS').replace('<button class="nav" data-mode="live">','<button hidden class="nav" data-mode="live">').replace('or select an authorized live interface','to begin')
+    response=HTMLResponse(page)
+    response.set_cookie(COOKIE,session,max_age=SESSION_TTL,secure=ORIGIN.scheme=='https',httponly=True,samesite='strict',path='/')
+    return response
 @app.get('/app.js')
 def js():return FileResponse(STATIC/'app.js',media_type='text/javascript; charset=utf-8')
 @app.get('/style.css')
@@ -59,6 +131,10 @@ def css():return FileResponse(STATIC/'style.css',media_type='text/css; charset=u
 
 
 def capabilities():
+    if PUBLIC:
+        return {'public':True,'scapy':False,'geoip2':False,'pillow':importlib.util.find_spec('PIL') is not None,'tshark':False,
+                'interfaces':[],'interface_details':[],'interface_error':'Public edition supports offline analysis only.',
+                'max_upload_mib':128,'max_cases':2,'max_active':1,'retention_seconds':TTL}
     scapy_available=importlib.util.find_spec('scapy') is not None
     adapters, error=capture_interfaces() if scapy_available else ([], 'Scapy is unavailable; install Scapy and Npcap/libpcap for physical capture.')
     return {'scapy':scapy_available,'geoip2':importlib.util.find_spec('geoip2') is not None,
@@ -72,7 +148,7 @@ def caps():return capabilities()
 
 def get(cid):
     with LOCK:
-        if cid not in CASES:raise HTTPException(404,'Case not found')
+        if cid not in CASES or (PUBLIC and CASES[cid].get('owner')!=OWNER.get()):raise HTTPException(404,'Case not found')
         return CASES[cid]
 
 def terminate(c,grace=False):
@@ -90,29 +166,38 @@ def public(c):
 
 @app.get('/api/cases')
 def cases():
-    with LOCK:return [public(c) for c in reversed(list(CASES.values()))]
+    with LOCK:return [public(c) for c in reversed(list(CASES.values())) if not PUBLIC or c.get('owner')==OWNER.get()]
 
 @app.post('/api/cases')
 def create():
     with LOCK:
         if len(CASES)>=MAX_CASES:raise HTTPException(409,'Case limit reached; delete an inactive case')
+        if PUBLIC and sum(c.get('owner')==OWNER.get() for c in CASES.values())>=2:raise HTTPException(429,'Two cases per session; delete an existing case')
         cid=secrets.token_hex(12);root=Path(STORE.name)/cid;root.mkdir(mode=0o700)
         c=dict(id=cid,root=root,name='Untitled investigation',mode=None,status='draft',created=time.time(),error=None,
                has_capture=False,has_tls=False,has_intel=False,uploading=False)
+        if PUBLIC:c.update(owner=OWNER.get(),expires=time.monotonic()+TTL)
         CASES[cid]=c
         return public(c)
 
 async def upload(c,request,kind):
-    filename={'capture':'capture.pcap','tls':'tls.keylog','intel':'intel.json'}[kind]; maximum=LIMIT if kind=='capture' else 4*1024**2
+    if PUBLIC and kind=='tls':raise HTTPException(400,'TLS key uploads are local-only')
+    filename={'capture':'capture.pcap','tls':'tls.keylog','intel':'intel.json'}[kind]; maximum=LIMIT if kind=='capture' else 2*1024**2 if PUBLIC else 4*1024**2
     with LOCK:
         if c['status']!='draft' or c['uploading']:raise HTTPException(409,'Case is busy or already started')
         c['uploading']=True
     tmp=c['root']/(filename+'.part');total=0
     try:
         length=request.headers.get('content-length')
-        if length and int(length)>maximum:raise HTTPException(413,'Upload too large')
+        if length and (not length.isdecimal() or len(length)>12 or int(length)>maximum):raise HTTPException(413,'Upload too large or invalid length')
         with tmp.open('wb') as f:
-            async for chunk in request.stream():
+            chunks=request.stream().__aiter__()
+            deadline=time.monotonic()+60
+            while True:
+                try:chunk=await asyncio.wait_for(chunks.__anext__(),timeout=max(0.01,deadline-time.monotonic())) if PUBLIC else await chunks.__anext__()
+                except StopAsyncIteration:break
+                except asyncio.TimeoutError:raise HTTPException(408,'Upload time limit exceeded') from None
+                if PUBLIC and time.monotonic()>deadline:raise HTTPException(408,'Upload time limit exceeded')
                 total+=len(chunk)
                 if total>maximum:raise HTTPException(413,'Upload too large')
                 f.write(chunk)
@@ -127,6 +212,7 @@ async def upload(c,request,kind):
         os.replace(tmp,c['root']/filename)
         with LOCK:
             c['has_'+kind]=True
+            if PUBLIC:c['expires']=time.monotonic()+TTL
             if kind=='capture':c['name']=request.query_params.get('name','capture.pcap')[:200]
         return public(c)
     finally:
@@ -155,18 +241,31 @@ def monitor(c,timeout):
                 c['error']='Case storage limit exceeded';terminate(c);break
             time.sleep(.25)
         code=p.wait()
+        if PUBLIC:
+            for name in ('capture.pcap','intel.json','tls.keylog','config.json','options.json'):
+                (c['root']/name).unlink(missing_ok=True)
         with LOCK:
+            if PUBLIC:c['expires']=time.monotonic()+TTL
             if c['status']=='stopping':c['status']='stopped'
             elif code==0 and not c['error']:c['status']='complete'
             else:
                 c['status']='failed'
                 if not c['error']:
-                    err=c['root']/'worker.log'
-                    with err.open('rb') as f:
-                        f.seek(max(0,err.stat().st_size-4096));c['error']=f.read().decode('utf8','replace').strip() or f'Worker exited {code}'
+                    if PUBLIC:c['error']='Analysis failed or exceeded resource limits; try a smaller or supported capture'
+                    else:
+                        err=c['root']/'worker.log'
+                        with err.open('rb') as f:
+                            f.seek(max(0,err.stat().st_size-4096));c['error']=f.read().decode('utf8','replace').strip() or f'Worker exited {code}'
     except Exception as e:
         terminate(c)
-        with LOCK:c['status']='failed';c['error']=str(e)
+        if PUBLIC:
+            try:p.wait(timeout=5)
+            except subprocess.TimeoutExpired:pass
+            for name in ('capture.pcap','intel.json','tls.keylog','config.json','options.json'):
+                (c['root']/name).unlink(missing_ok=True)
+        with LOCK:
+            c['status']='failed';c['error']='Analysis worker failed' if PUBLIC else str(e)
+            if PUBLIC:c['expires']=time.monotonic()+TTL
     finally:
         # TLS session secrets need not remain on disk after the worker exits.
         (c['root']/'tls.keylog').unlink(missing_ok=True)
@@ -176,6 +275,9 @@ def start(cid:str,opts:Options):
     c=get(cid); data=opts.model_dump() if hasattr(opts,'model_dump') else opts.dict(); cap=capabilities()
     with LOCK:
         if c['status']!='draft' or c['uploading']:raise HTTPException(409,'Case already started or uploading')
+        if PUBLIC:
+            if opts.mode not in ('dfir','ctf') or opts.tls or opts.geoip or opts.parser=='scapy':raise HTTPException(400,'Public edition supports bounded offline DFIR/CTF only')
+            if any(x.get('owner')==OWNER.get() and x['status'] in ('running','stopping') for x in CASES.values()):raise HTTPException(429,'One active worker per session')
         if sum(x['status'] in ('running','stopping') for x in CASES.values())>=MAX_ACTIVE:raise HTTPException(409,'Concurrent worker limit reached')
         if (opts.mode!='live' or opts.replay) and not c['has_capture']:raise HTTPException(400,'Upload a capture first')
         if opts.tls and (not c['has_tls'] or not cap['tshark']):raise HTTPException(400,'TLS analysis requires uploaded key log and TShark')
@@ -197,9 +299,11 @@ def start(cid:str,opts:Options):
             if not opts.replay:c['name']='Live - '+next(x['label'] for x in cap['interface_details'] if x['id']==opts.interface)
         try:
             with (c['root']/'worker.log').open('wb') as log:
-                c['process']=subprocess.Popen([sys.executable,'-m','console.worker',str(c['root'])],cwd=BASE,env={**os.environ,'PYTHONUTF8':'1','PYTHONIOENCODING':'utf-8'},stdin=subprocess.DEVNULL,stdout=log,stderr=log,start_new_session=os.name=='posix')
+                env={'PATH':os.defpath,'HOME':str(c['root']),'LANG':'C.UTF-8','PYTHONDONTWRITEBYTECODE':'1','PYTHONUTF8':'1','PYTHONIOENCODING':'utf-8'} if PUBLIC else {**os.environ,'PYTHONUTF8':'1','PYTHONIOENCODING':'utf-8'}
+                module='console.public_worker' if PUBLIC else 'console.worker'
+                c['process']=subprocess.Popen([sys.executable,'-m',module,str(c['root'])],cwd=BASE,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=log,start_new_session=os.name=='posix')
         except OSError as e:c['status']='failed';c['error']=str(e);raise HTTPException(500,'Could not start worker') from None
-        threading.Thread(target=monitor,args=(c,opts.duration+60 if opts.mode=='live' and not opts.replay else 240),daemon=True).start()
+        threading.Thread(target=monitor,args=(c,120 if PUBLIC else opts.duration+60 if opts.mode=='live' and not opts.replay else 240),daemon=True).start()
         return public(c)
 
 @app.post('/api/cases/{cid}/stop')
@@ -275,8 +379,13 @@ def artifact(cid:str,name:str):
     if c['status']!='complete' or not path.is_file():raise HTTPException(404,'Artifact not found')
     return FileResponse(path,filename=name,media_type='application/octet-stream')
 
+@app.on_event('startup')
+async def startup():
+    if PUBLIC:app.state.sweeper=asyncio.create_task(sweep())
+
 @app.on_event('shutdown')
-def shutdown():
+async def shutdown():
+    if PUBLIC and hasattr(app.state,'sweeper'):app.state.sweeper.cancel()
     with LOCK:
         for c in CASES.values():terminate(c)
         for c in CASES.values():

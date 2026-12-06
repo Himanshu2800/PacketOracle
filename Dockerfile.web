@@ -1,0 +1,14 @@
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY requirements-gui.txt requirements-ctf.txt ./
+RUN pip install --no-cache-dir -r requirements-gui.txt -r requirements-ctf.txt && groupadd -g 10001 analyzer && useradd -u 10001 -g 10001 -M analyzer
+COPY console ./console
+COPY core ./core
+COPY ctf ./ctf
+COPY live ./live
+COPY tools ./tools
+COPY main.py ./
+USER 10001:10001
+EXPOSE 8765
+CMD ["python", "-m", "uvicorn", "console.app:app", "--host", "0.0.0.0", "--port", "8765", "--workers", "1", "--no-access-log", "--limit-concurrency", "40", "--timeout-keep-alive", "5"]
