@@ -4,7 +4,12 @@ from pathlib import Path
 
 def ip(s):return ipaddress.ip_address(s).packed
 
-def packet(data=b'',proto=17,src='192.0.2.1',dst='198.51.100.2',sport=40000,dport=80,seq=100,ident=1,ipv6=False,flags=0x18):
+def packet(data=b'',proto=17,src=None,dst=None,sport=40000,dport=80,seq=100,ident=1,ipv6=False,flags=0x18):
+    # Default to documentation addresses of the requested IP family.
+    src=src if src is not None else ('2001:db8::1' if ipv6 else '192.0.2.1')
+    dst=dst if dst is not None else ('2001:db8::2' if ipv6 else '198.51.100.2')
+    address=ipaddress.IPv6Address if ipv6 else ipaddress.IPv4Address
+    src,dst=str(address(src)),str(address(dst))
     if proto==6:b=struct.pack('!HHIIBBHHH',sport,dport,seq,0,0x50,flags,8192,0,0)+data
     elif proto==17:b=struct.pack('!HHHH',sport,dport,8+len(data),0)+data
     elif proto==1:b=struct.pack('!BBHHH',8,0,0,ident,seq)+data

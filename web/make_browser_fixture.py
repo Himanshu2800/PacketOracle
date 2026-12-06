@@ -5,6 +5,7 @@ import zlib
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from ctf.generate_fixtures import pcap, packet
+from ctf.capture import parse
 
 def chunk(tag, body):
     return struct.pack('!I',len(body))+tag+body+struct.pack('!I',zlib.crc32(tag+body)&0xffffffff)
@@ -25,6 +26,8 @@ def main(root):
     raw[pos+6]=0
     raw[pos+4:pos+6]=struct.pack('!H',int.from_bytes(raw[pos+4:pos+6],'big')+8)
     raw[pos+40:pos+40]=bytes([17,0,0,0,0,0,0,0])
+    parsed=parse(1,1700000000,1,bytes(raw))
+    assert parsed and parsed.proto=='UDP' and parsed.data==b'CTF{ipv6_extension_evidence}', 'Invalid IPv6 regression fixture'
     pcap(root/'ipv6.pcap',[bytes(raw)])
 
 if __name__=='__main__':main(Path(sys.argv[1]))

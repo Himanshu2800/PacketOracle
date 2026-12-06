@@ -46,7 +46,7 @@ try{
    await page.locator('#start').click();
    await page.locator('#case-state').filter({hasText:/^(COMPLETE|FAILED)$/}).waitFor({timeout:180000});
    assert.equal(await page.locator('#case-state').textContent(),'COMPLETE',await page.locator('#output').innerText());
-   assert.ok((await page.locator('#output').innerText()).includes(flag),await page.locator('#output').innerText());
+   assert.ok((await page.locator('#output').innerText()).includes(flag),name+': '+await page.locator('#output').innerText());
    assert.doesNotMatch(await page.locator('#output').innerText(),/Pillow absent|pixel analysis requires the local edition/);
    await page.locator('.case-delete').first().click();
  }
