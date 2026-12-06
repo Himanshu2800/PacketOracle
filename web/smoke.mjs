@@ -57,6 +57,8 @@ try{
  assert.equal(await page.locator('#case-state').textContent(),'COMPLETE',await page.locator('#output').innerText());
  assert.match(await page.locator('#output').innerText(),/Evidence SHA-256/);
  assert.match(await page.locator('#output').innerText(),/coverage\.pcap/);
+ await page.getByRole('button',{name:'Network evidence',exact:true}).click();
+ assert.match(await page.locator('#output').innerText(),/Directional endpoints/);
  await page.getByRole('button',{name:'Capture observations',exact:true}).click();
  assert.match(await page.locator('#output').innerText(),/HTTP attachment headers/);
  await page.getByRole('button',{name:'Coverage',exact:true}).click();

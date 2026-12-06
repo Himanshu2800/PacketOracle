@@ -40,11 +40,15 @@ def native_dfir(path, out, opts):
     from core.capture_observations import CaptureObservations
     from core.ftp_observations import FTPUploads
     from core.network_names import packet_names
+    from core.network_evidence import NetworkEvidence
+    from core.http_upload_evidence import direct_upload_metadata, mark_direct_uploads
     from core.tls_cadence import TLSCadence
     before=fingerprint(path); decoder=NativeDecoder(); http=SplitHTTP()
     observations = CaptureObservations()
     ftp = FTPUploads()
     tls = TLSCadence()
+    network_evidence = NetworkEvidence()
+    direct_uploads = {}
     intel = Intel.load(path.parent / 'intel.json') if opts.get('intel') else None
     def rows():
         for frame,ts,link,data,context in records(path,with_context=True):
@@ -56,17 +60,24 @@ def native_dfir(path, out, opts):
                    dport=p.dport if p.proto in ('TCP','UDP') else None,protocol=p.proto,length=p.wire_bytes,
                    syn=bool(p.flags&2 and not p.flags&16),dns_length=dns)
             enrich_record(r,p.data,p.flags)
-            names = tuple(packet_names(p)) if intel or p.proto == 'TCP' else ()
+            names = tuple(packet_names(p))
+            network_evidence.observe_packet(p, names)
             if p.proto=='TCP':
                 for role, name in names:
                     if role == 'tls_sni':
                         tls.observe(p, name)
+                upload = direct_upload_metadata(p)
+                if upload:
+                    key = (p.src, p.dst, p.sport, p.dport, p.proto)
+                    if key not in direct_uploads or upload['declared_bytes'] > direct_uploads[key]['declared_bytes']:
+                        direct_uploads[key] = upload
                 hit=http.observe(p)
                 observations.observe(p, hit)
                 ftp.observe(p)
                 if hit:
                     meta,frames,stamp=hit
                     r.update(http_request=meta,frame=frames[0],http_frames=frames,http_time=stamp)
+                    network_evidence.observe_name(p.src, p.dst, 'http_host', meta['host'], frames)
             if intel: intel.observe(p, names)
             if tracker: tracker.observe(dict(r,transport_payload=p.data,tcp_seq=p.seq,tcp_flags=p.flags))
             yield r
@@ -76,6 +87,7 @@ def native_dfir(path, out, opts):
     analyzed=detect_cross_flow_patterns(analyze_behaviors(extract_flow_features(flows),cfg),cfg)
     mark_executable_downloads(analyzed, observations.attachments)
     ftp.mark_findings(analyzed)
+    mark_direct_uploads(analyzed, direct_uploads)
     tls.mark_findings(analyzed, cfg.beacon_max_cv)
     matches=intel.enrich(analyzed) if intel else []
     report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
@@ -93,6 +105,7 @@ def native_dfir(path, out, opts):
     if tls.limited:report['warnings'].append('TLS cadence tracking reached its evidence limit.')
     if ftp.limited:report['warnings'].append('FTP transfer tracking reached its evidence limit.')
     report['capture_observations'] = observations.report(cfg)
+    report['network_evidence'] = network_evidence.report()
     report['incidents'] = correlate_incidents(report['timeline'])
     report['summary']['total_incidents'] = len(report['incidents'])
     report['triage_groups']=group_findings(report['timeline'])
