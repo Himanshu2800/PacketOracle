@@ -66,7 +66,7 @@ RULES = {
     'HTTP_REPEATED_POST': ('medium', 'T1071.001', 'Repeated cleartext HTTP/1.0 POSTs across distinct outbound flows to the same host; possible automated callback, benign clients possible'),
     'IOC_DOMAIN_MATCH': ('high', None, 'Observed HTTP Host matches an operator-supplied domain indicator; verify feed provenance and context'),
     'ICMP_FLOOD': ('high', None, 'Elevated ICMP packet rate'),
-    'FLOOD': ('medium', None, 'High rate from one directional flow'),
+    'FLOOD': ('medium', None, 'High directional packet rate without evidence of a two-way TCP exchange'),
     'DDOS': ('high', 'T1498', 'Multiple sources with high aggregate rate to one destination'),
     'DNS_TUNNELING': ('medium', 'T1071.004', 'Repeated unusually long DNS queries'),
     'C2_BEACON': ('medium', 'T1071', 'Periodic low-jitter traffic; benign polling possible'),
@@ -88,6 +88,13 @@ def mark(data, behavior, score, metrics):
         data['behavior'], data['confidence'] = behavior, score
 
 
+def uncorroborated_tcp_rate(protocol, flow):
+    """A two-way TCP exchange needs more than packet rate for a flood finding."""
+    return (protocol == 'TCP' and flow.get('reverse_packets', 0) > 0
+            and (flow.get('reverse_synack', 0) or flow.get('tcp_synack', 0)
+                 or flow.get('tcp_payload_packets', 0) or flow.get('reverse_payload_packets', 0)))
+
+
 def analyze_behaviors(featured_flows, config=None):
     cfg = config or DetectionConfig()
     out = {}
@@ -98,7 +105,7 @@ def analyze_behaviors(featured_flows, config=None):
         n, duration, pps = f['packet_count'], f['duration'], f['packets_per_sec']
         if protocol in ('ICMP', 'ICMPv6') and n >= 20 and duration > 0 and pps >= cfg.icmp_pps:
             mark(data, 'ICMP_FLOOD', .75, {'packets': n, 'packets_per_sec': pps})
-        elif n >= 100 and duration >= 1 and pps >= cfg.flood_pps:
+        elif n >= 100 and duration >= 1 and pps >= cfg.flood_pps and not uncorroborated_tcp_rate(protocol, f):
             mark(data, 'FLOOD', .65, {'packets': n, 'packets_per_sec': pps})
         if protocol in ('UDP', 'TCP') and dport == 53 and f.get('dns_long_queries', 0) >= cfg.dns_long_queries:
             mark(data, 'DNS_TUNNELING', .6, {'long_queries': f['dns_long_queries'], 'query_length_threshold': 60})
@@ -177,7 +184,8 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
                 scans[(bucket, src)].append((key, data))
             if proto == 'TCP' and data.get('syn_count', 0) and data['packet_count'] <= 10 and dport in AUTH_PORTS:
                 attempts[(bucket, src, dst, dport)].append((key, data))
-            if data['duration'] > 0 and data['duration'] <= cfg.window_seconds and data['packet_count'] >= 20:
+            if (0 < data['duration'] <= cfg.window_seconds and data['packet_count'] >= 20
+                    and not uncorroborated_tcp_rate(proto, data)):
                 flood[(bucket, dst, dport, proto)].append((key, data))
         for (_,src,host), group in posts.items():
             if len(group) >= cfg.http_post_flows:
