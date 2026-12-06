@@ -43,10 +43,12 @@ def native_dfir(path, out, opts):
     from core.network_evidence import NetworkEvidence
     from core.http_upload_evidence import direct_upload_metadata, mark_direct_uploads
     from core.tls_cadence import TLSCadence
+    from core.tcp_payload_cadence import TCPPayloadCadence
     before=fingerprint(path); decoder=NativeDecoder(); http=SplitHTTP()
     observations = CaptureObservations()
     ftp = FTPUploads()
     tls = TLSCadence()
+    tcp_cadence = TCPPayloadCadence()
     network_evidence = NetworkEvidence()
     direct_uploads = {}
     intel = Intel.load(path.parent / 'intel.json') if opts.get('intel') else None
@@ -63,6 +65,7 @@ def native_dfir(path, out, opts):
             names = tuple(packet_names(p))
             network_evidence.observe_packet(p, names)
             if p.proto=='TCP':
+                tcp_cadence.observe(p)
                 for role, name in names:
                     if role == 'tls_sni':
                         tls.observe(p, name)
@@ -89,6 +92,7 @@ def native_dfir(path, out, opts):
     ftp.mark_findings(analyzed)
     mark_direct_uploads(analyzed, direct_uploads)
     tls.mark_findings(analyzed, cfg.beacon_max_cv)
+    tcp_cadence.mark_findings(analyzed, cfg.beacon_max_cv)
     matches=intel.enrich(analyzed) if intel else []
     report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
                         sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=bool(intel))
@@ -102,6 +106,7 @@ def native_dfir(path, out, opts):
     if http.evicted:report['warnings'].append('Split HTTP header buffer limit reached; stream coverage may be incomplete.')
     report['coverage_note']='No findings does not prove safety. Native HTTP detection handles complete request headers and bounded contiguous split headers; out-of-order gaps, encrypted traffic, chunked bodies and evasive traffic can be missed. Short-flow correlation uses overlapping start-time windows. Reputation requires a supplied feed.'
     if intel and intel.observation_limit_reached:report['warnings'].append('IOC network name tracking reached its evidence limit.')
+    if tcp_cadence.limited:report['warnings'].append('TCP payload cadence tracking reached its evidence limit.')
     if tls.limited:report['warnings'].append('TLS cadence tracking reached its evidence limit.')
     if ftp.limited:report['warnings'].append('FTP transfer tracking reached its evidence limit.')
     report['capture_observations'] = observations.report(cfg)
