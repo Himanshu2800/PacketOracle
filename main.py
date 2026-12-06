@@ -15,7 +15,7 @@ from core.sessions import SessionTracker
 from core.intel import Intel
 
 
-def main(argv=None):
+def main(argv=None, *, capture_name=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == '--gui':
         from console.__main__ import main as gui_main
@@ -74,7 +74,7 @@ def main(argv=None):
         analyzed = detect_cross_flow_patterns(analyze_behaviors(extract_flow_features(flows), cfg), cfg)
         intel_matches = intel.enrich(analyzed) if intel else []
         validate_output(path, args.output)
-        report = save_report(analyzed, args.output, evidence=before, capture_stats=stats,
+        report = save_report(analyzed, args.output, evidence={**before, 'filename': capture_name or before['filename']}, capture_stats=stats,
                              config=asdict(cfg), geo=not args.no_geoip, overwrite=args.overwrite,
                              sessions=tracker.report() if tracker else None, intel_matches=intel_matches,
                              intel_enabled=bool(intel))

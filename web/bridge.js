@@ -22,7 +22,7 @@
     };
     w.onerror=()=>finish(c,'failed','Browser worker failed. Try a smaller capture or the local edition.');
     c.timer=setTimeout(()=>finish(c,'failed','Browser analysis exceeded 180 seconds. Try a smaller capture or the local edition.'),180000);
-    w.postMessage({capture:c.capture,intel:c.intel,options:{...opts,parser:'native',tls:false,geoip:false}});
+    w.postMessage({capture:c.capture,intel:c.intel,options:{...opts,capture_name:c.name,parser:'native',tls:false,geoip:false}});
   }
   function siem(report,format){
     const rows=[];

@@ -41,8 +41,9 @@ class NativeCoverageTests(unittest.TestCase):
     def test_no_generic_warning_and_grouped_split_http(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);p=root/'capture.pcap';out=root/'report.json'
-            pcap(p,split_http_flows()+[arp()]);native_dfir(p,out,dict(config={},sessions=True,intel=False,geoip=False))
+            pcap(p,split_http_flows()+[arp()]);native_dfir(p,out,dict(config={},sessions=True,intel=False,geoip=False,capture_name="original.pcapng"))
             r=json.loads(out.read_text());s=r['capture_stats']
+            self.assertEqual(r['evidence']['filename'], 'original.pcapng')
             self.assertEqual(s['packets_seen'],21);self.assertEqual(s['packets_parsed'],20);self.assertEqual(s['split_http_headers_recovered'],10)
             self.assertEqual(s['skipped_reasons'],{'arp':1});self.assertEqual(r['warnings'],[])
             g=next(x for x in r['triage_groups']['groups'] if x['rule']=='HTTP_REPEATED_POST')

@@ -1,0 +1,45 @@
+from types import SimpleNamespace
+import unittest
+
+from core.capture_observations import CaptureObservations, mqtt_connect
+from core.threat_detector import DetectionConfig
+
+
+def packet(frame, payload, *, response=False, sport=50000, dport=80, timestamp=None):
+    source, destination = '10.0.0.1', '8.8.8.8'
+    if response:
+        source, destination = destination, source
+        sport, dport = dport, sport
+    return SimpleNamespace(frame=frame, frames=(), scope=(), data=payload, flags=0,
+                           src=source, dst=destination, sport=sport, dport=dport,
+                           timestamp=frame if timestamp is None else timestamp)
+
+
+class CaptureObservationsTests(unittest.TestCase):
+    def test_attachment_requires_matching_get_and_complete_headers(self):
+        observer = CaptureObservations()
+        response = (b'HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n'
+                    b'Content-Length: 16\r\nContent-Disposition: attachment; filename="sample.exe"\r\n\r\n')
+        observer.observe(packet(1, response, response=True))
+        observer.observe(packet(2, b''), ({'host': 'example.test', 'method': 'GET'}, [2], 2))
+        observer.observe(packet(3, response[:-4], response=True))
+        observer.observe(packet(4, response, response=True, sport=50001))
+        self.assertEqual(observer.attachments, [])
+        observer.observe(packet(5, response, response=True))
+        observer.observe(packet(6, response, response=True))
+        self.assertEqual(len(observer.attachments), 1)
+        self.assertEqual(observer.attachments[0]['request_frames'], [2])
+        self.assertEqual(observer.attachments[0]['response_frames'], [5])
+
+    def test_mqtt_connection_cadence_and_duplicate_ports(self):
+        payload = bytes.fromhex('10 0c 00 04 4d 51 54 54 04 02 00 3c 00 00')
+        observer = CaptureObservations()
+        self.assertFalse(mqtt_connect(payload[:-1]))
+        for n in range(8):
+            connect = packet(n + 1, payload, sport=50000 + n, dport=1883, timestamp=n * 975)
+            observer.observe(connect)
+            observer.observe(connect)
+        [cadence] = observer.report(DetectionConfig())['periodic_mqtt']
+        self.assertEqual(cadence['severity'], 'informational')
+        self.assertEqual(cadence['median_interval_seconds'], 975)
+        self.assertEqual(cadence['distinct_connections'], 8)
