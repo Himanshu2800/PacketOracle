@@ -61,7 +61,7 @@ def native_dfir(path, out, opts):
     matches=intel.enrich(analyzed) if intel else []
     report=build_report(analyzed,evidence=before,capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
                         sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=bool(intel))
-    report['parser']='native bounded parser'; report['warnings']=['Native parser has limited protocol coverage (e.g. no IP fragment reassembly or IPv6 extension parsing).']
+    report['parser']='native bounded parser'; report['warnings']=['Native parser supports common IPv6 extension headers, but does not reassemble fragmented IP datagrams or decrypt ESP.']
     atomic_json(report,out)
 
 

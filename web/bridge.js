@@ -41,7 +41,7 @@
     // These are in-memory routes, never forwarded to fetch or a backend.
     const u=new URL(url,location.origin),method=opt.method||'GET',p=u.pathname.split('/').filter(Boolean);
     if(p[0]!=='api')throw Error('Unknown local route');
-    if(p[1]==='capabilities')return response({max_upload_mib:128,scapy:false,tshark:false,geoip2:false,pillow:false,interfaces:[],max_cases:MAX_CASES});
+    if(p[1]==='capabilities')return response({max_upload_mib:128,scapy:false,tshark:false,geoip2:false,pillow:true,interfaces:[],max_cases:MAX_CASES});
     if(p[1]!=='cases')throw Error('Unknown local route');
     if(p.length===2){
       if(method==='GET')return response([...cases.values()].reverse().map(view));
