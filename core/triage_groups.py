@@ -8,6 +8,8 @@ from .threat_detector import mark
 
 CALLBACK_RULES = {'HTTP_REPEATED_POST', 'HTTP_PERIODIC_POST'}
 MAX_INCIDENT_INTERVAL = 24 * 60 * 60
+HIGH_SEVERITY_START_INTERVAL = 15 * 60
+INCIDENT_SAMPLE_LIMIT = 10
 
 
 def mark_executable_downloads(flows, attachments):
@@ -53,14 +55,17 @@ def correlate_incidents(timeline):
         download_ids = sorted({event['finding_id'] for event, _ in stages})
         incident_id = hashlib.sha256(json.dumps([client, host, download_ids]).encode()).hexdigest()
         all_ids = sorted(set(download_ids) | linked.keys())
-        incidents.append(dict(incident_id=incident_id, severity='high', score=.85,
+        first_periodic_delay = min(metrics['request_time'] for metrics in periodic) - anchor
+        early = first_periodic_delay <= HIGH_SEVERITY_START_INTERVAL
+        incidents.append(dict(incident_id=incident_id, severity='high' if early else 'medium',
+            score=.85 if early else .65, first_periodic_delay_seconds=first_periodic_delay,
             title='Executable download followed by periodic HTTP callbacks',
             source=client, http_host=host, candidate_attack_techniques=['T1105', 'T1071.001'],
             first_utc=datetime.fromtimestamp(anchor, timezone.utc).isoformat(),
             last_utc=datetime.fromtimestamp(latest, timezone.utc).isoformat(),
             unique_flow_count=len(all_ids), callback_flow_count=len(linked),
             periodic_flow_count=len(periodic), download_finding_ids=download_ids,
-            flow_finding_ids=all_ids, downloads=[metrics for _, metrics in stages],
+            sample_flow_finding_ids=all_ids[:INCIDENT_SAMPLE_LIMIT], downloads=[metrics for _, metrics in stages],
             periodic_evidence_frames=sorted({frame for metrics in periodic for frame in metrics.get('evidence_frames', [])}),
             correlation_window_seconds=MAX_INCIDENT_INTERVAL))
     return sorted(incidents, key=lambda incident: (incident['first_utc'], incident['incident_id']))

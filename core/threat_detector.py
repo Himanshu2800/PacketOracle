@@ -47,6 +47,7 @@ class DetectionConfig:
 
 
 RULES = {
+    'FTP_OUTBOUND_UPLOAD': ('medium', 'T1048.003', 'A public FTP server acknowledged an outbound STOR transfer; authorized uploads can match'),
     'HTTP_EXECUTABLE_DOWNLOAD': ('medium', 'T1105', 'HTTP attachment declares an EXE and its response body starts with MZ; execution and complete transfer are unverified'),
     'TCP_SYN_FLOOD': ('medium', None, 'High rate of SYN starts without observed reverse SYN-ACK; incomplete capture or retransmission possible'),
     'TCP_RESET_BURST': ('medium', None, 'Concentrated TCP resets; possible service disruption or connection failures'),
