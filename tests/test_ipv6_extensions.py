@@ -10,6 +10,12 @@ class IPv6ExtensionTests(unittest.TestCase):
         raw[18:20]=struct.pack('!H',int.from_bytes(raw[18:20],'big')+len(headers))
         raw[54:54]=headers
         return parse(1,1700000000,1,bytes(raw))
+    def test_fixture_address_family(self):
+        raw=packet(b'CTF{ext}',ipv6=True)
+        p=parse(1,1700000000,1,raw)
+        self.assertEqual((p.src,p.dst,p.proto,p.data),('2001:db8::1','2001:db8::2','UDP',b'CTF{ext}'))
+        with self.assertRaises(ValueError):
+            packet(b'',src='192.0.2.1',ipv6=True)
     def test_options_chain(self):
         p=self.with_extensions(bytes([43,0])+b'\0'*6+bytes([60,0])+b'\0'*6+bytes([17,0])+b'\0'*6,0)
         self.assertEqual((p.proto,p.data),('UDP',b'CTF{ext}'))
