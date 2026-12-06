@@ -46,7 +46,7 @@ class NativeCoverageTests(unittest.TestCase):
             self.assertEqual(r['evidence']['filename'], 'original.pcapng')
             self.assertEqual(s['packets_seen'],21);self.assertEqual(s['packets_parsed'],20);self.assertEqual(s['split_http_headers_recovered'],10)
             self.assertEqual(s['skipped_reasons'],{'arp':1});self.assertEqual(r['warnings'],[])
-            g=next(x for x in r['triage_groups']['groups'] if x['rule']=='HTTP_REPEATED_POST')
+            g=next(x for x in r['triage_groups']['groups'] if x['rule']=='HTTP_CALLBACK')
             self.assertEqual(g['flow_count'],10)
             self.assertTrue(any(len(f['metrics'].get('evidence_frames',[]))==2 for e in r['timeline'] for f in e['findings'] if f['rule']=='HTTP_REPEATED_POST'))
     def test_no_join_across_tcp_gap(self):

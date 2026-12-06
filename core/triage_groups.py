@@ -1,13 +1,100 @@
-"""Deterministic triage grouping; groups are not confirmed incidents."""
+"""Deduplicate flow memberships and correlate native offline findings."""
+from collections import defaultdict
+from datetime import datetime, timezone
+import hashlib
+import json
+
+from .threat_detector import mark
+
+CALLBACK_RULES = {'HTTP_REPEATED_POST', 'HTTP_PERIODIC_POST'}
+MAX_INCIDENT_INTERVAL = 24 * 60 * 60
+
+
+def mark_executable_downloads(flows, attachments):
+    for attachment in attachments:
+        if not attachment['filename'].lower().endswith('.exe') or attachment['mz_magic'] is not True:
+            continue
+        key = (attachment['client'], attachment['server'], attachment['client_port'],
+               attachment['server_port'], 'TCP')
+        if key in flows:
+            mark(flows[key], 'HTTP_EXECUTABLE_DOWNLOAD', .70, attachment)
+
+
+def correlate_incidents(timeline):
+    downloads = defaultdict(list)
+    callbacks = defaultdict(list)
+    for event in timeline:
+        by_host = defaultdict(dict)
+        for finding in event['findings']:
+            rule, metrics = finding['rule'], finding['metrics']
+            if rule == 'HTTP_EXECUTABLE_DOWNLOAD':
+                downloads[event['source'], metrics['http_host']].append((event, metrics))
+            elif rule in CALLBACK_RULES:
+                by_host[metrics['http_host']][rule] = metrics
+        for host, matches in by_host.items():
+            callbacks[event['source'], host].append((event, matches))
+
+    incidents = []
+    for (client, host), stages in downloads.items():
+        anchor = min(metrics['response_time'] for _, metrics in stages)
+        linked = {}
+        for event, matches in callbacks.get((client, host), ()):
+            eligible = {rule: metrics for rule, metrics in matches.items()
+                        if 0 < metrics['request_time'] - anchor <= MAX_INCIDENT_INTERVAL}
+            if eligible:
+                linked[event['finding_id']] = eligible
+        periodic = [matches['HTTP_PERIODIC_POST'] for matches in linked.values()
+                    if 'HTTP_PERIODIC_POST' in matches]
+        if len(periodic) < 3:
+            continue
+
+        latest = max(metrics['request_time'] for matches in linked.values() for metrics in matches.values())
+        stages = [(event, metrics) for event, metrics in stages if metrics['response_time'] < latest]
+        download_ids = sorted({event['finding_id'] for event, _ in stages})
+        incident_id = hashlib.sha256(json.dumps([client, host, download_ids]).encode()).hexdigest()
+        all_ids = sorted(set(download_ids) | linked.keys())
+        incidents.append(dict(incident_id=incident_id, severity='high', score=.85,
+            title='Executable download followed by periodic HTTP callbacks',
+            source=client, http_host=host, candidate_attack_techniques=['T1105', 'T1071.001'],
+            first_utc=datetime.fromtimestamp(anchor, timezone.utc).isoformat(),
+            last_utc=datetime.fromtimestamp(latest, timezone.utc).isoformat(),
+            unique_flow_count=len(all_ids), callback_flow_count=len(linked),
+            periodic_flow_count=len(periodic), download_finding_ids=download_ids,
+            flow_finding_ids=all_ids, downloads=[metrics for _, metrics in stages],
+            periodic_evidence_frames=sorted({frame for metrics in periodic for frame in metrics.get('evidence_frames', [])}),
+            correlation_window_seconds=MAX_INCIDENT_INTERVAL))
+    return sorted(incidents, key=lambda incident: (incident['first_utc'], incident['incident_id']))
+
+
 def group_findings(timeline):
-    groups={}
-    for e in timeline:
-        for f in e.get('findings',[]):
-            host=f.get('metrics',{}).get('http_host')
-            key=(e['source'],e['destination'],e['protocol'],f['rule'],host)
-            g=groups.setdefault(key,dict(source=key[0],destination=key[1],protocol=key[2],rule=key[3],host=host,
-                flow_count=0,first_utc=e['start_utc'],last_utc=e['end_utc'],sample_finding_ids=[]))
-            g['flow_count']+=1;g['first_utc']=min(g['first_utc'],e['start_utc']);g['last_utc']=max(g['last_utc'],e['end_utc'])
-            if len(g['sample_finding_ids'])<5:g['sample_finding_ids'].append(e['finding_id'])
-    rows=sorted(groups.values(),key=lambda g:(-g['flow_count'],g['source'],g['destination'],g['rule'],g['host'] or ''))
-    return dict(total_groups=len(rows),groups=rows[:1000],note='Groups consolidate repetitive rule matches by endpoint pair, protocol and HTTP host. A flow may appear in multiple groups; groups are not confirmed incidents. Full findings remain in the timeline.')
+    groups = {}
+    for event in timeline:
+        hosts = {f['metrics'].get('http_host') for f in event['findings']
+                 if f['rule'] in CALLBACK_RULES}
+        for finding in event['findings']:
+            rule = finding['rule']
+            host = finding['metrics'].get('http_host')
+            if rule == 'CROSS_FLOW_BEACON' and len(hosts) == 1:
+                host = next(iter(hosts))
+            is_callback = rule in CALLBACK_RULES or (rule == 'CROSS_FLOW_BEACON' and host is not None)
+            family = 'HTTP_CALLBACK' if is_callback else rule
+            destination = None if is_callback else event['destination']
+            key = (event['source'], destination, event['protocol'], family, host)
+            group = groups.setdefault(key, dict(source=key[0], destination=destination,
+                protocol=key[2], rule=family, host=host, first_utc=event['start_utc'],
+                last_utc=event['end_utc'], ids=set(), rules=set(), destinations=set(), sample_finding_ids=[]))
+            group['rules'].add(rule)
+            group['destinations'].add(event['destination'])
+            group['first_utc'] = min(group['first_utc'], event['start_utc'])
+            group['last_utc'] = max(group['last_utc'], event['end_utc'])
+            if event['finding_id'] not in group['ids'] and len(group['sample_finding_ids']) < 5:
+                group['sample_finding_ids'].append(event['finding_id'])
+            group['ids'].add(event['finding_id'])
+    for group in groups.values():
+        group['flow_count'] = len(group.pop('ids'))
+        group['rules'] = sorted(group['rules'])
+        group['destinations'] = sorted(group['destinations'])
+    rows = sorted(groups.values(), key=lambda g: (-g['flow_count'], g['source'],
+                  g['destination'] or '', g['rule'], g['host'] or ''))
+    return dict(total_groups=len(rows), groups=rows[:1000],
+                note='HTTP callback groups count each flow once across matching rules. Individual rule matches remain in the timeline.')

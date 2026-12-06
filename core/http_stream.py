@@ -3,6 +3,17 @@ from .http_metadata import request_metadata
 from collections import OrderedDict
 
 METHODS=(b'GET ',b'POST ',b'HEAD ',b'PUT ',b'PATCH ',b'DELETE ',b'OPTIONS ',b'CONNECT ')
+def with_user_agent(meta, data):
+    if meta['method'] != 'GET':
+        return meta
+    head = data.split(b'\r\n\r\n', 1)[0]
+    values = [line.partition(b':')[2].strip() for line in head.split(b'\r\n')[1:]
+              if line.partition(b':')[0].lower() == b'user-agent']
+    if len(values) == 1 and all(32 <= byte <= 126 for byte in values[0][:256]):
+        return dict(meta, user_agent=values[0][:256].decode('ascii'))
+    return meta
+
+
 class SplitHTTP:
     def __init__(self):
         self.pending=OrderedDict();self.recovered=0;self.evicted=0
@@ -17,7 +28,7 @@ class SplitHTTP:
         direct=request_metadata(data)
         if direct:
             self.pending.pop(key,None)
-            return direct,list(p.frames or (p.frame,)),p.timestamp
+            return with_user_agent(direct, data[:8192]),list(p.frames or (p.frame,)),p.timestamp
         g=self.pending.get(key)
         if g and (p.frame-g['frame']>128 or abs(p.timestamp-g['time'])>30):
             self.pending.pop(key,None);g=None
@@ -31,7 +42,7 @@ class SplitHTTP:
                 g['data']+=data;g['next']=(seq+len(data))%2**32;g['frames'].extend(p.frames or (p.frame,))
                 if b'\r\n\r\n' in g['data']:
                     self.pending.pop(key,None);meta=request_metadata(g['data'])
-                    if meta:self.recovered+=1;return meta,sorted(set(g['frames'])),g['time']
+                    if meta:self.recovered+=1;return with_user_agent(meta, g['data']),sorted(set(g['frames'])),g['time']
                 elif p.flags&5:self.pending.pop(key,None)
                 return None
         if len(data)<8192 and b'\r\n\r\n' not in data and any(data.startswith(m) or m.startswith(data) for m in METHODS) and not p.flags&5:
