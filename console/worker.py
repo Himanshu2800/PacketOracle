@@ -36,32 +36,45 @@ def native_dfir(path, out, opts):
     from core.behavior_metadata import enrich_record
     cfg=DetectionConfig(**opts.get('config',{})); stats=dict(packets_seen=0,packets_parsed=0,packets_skipped=0)
     tracker=SessionTracker() if opts['sessions'] else None
-    before=fingerprint(path); wifi=Wireless()
+    from ctf.native_decode import NativeDecoder
+    from core.http_stream import SplitHTTP
+    from core.triage_groups import group_findings
+    before=fingerprint(path); decoder=NativeDecoder(); http=SplitHTTP()
     def rows():
-        for frame,ts,link,data in records(path):
-            stats['packets_seen']+=1
-            ip=wifi.observe(frame,link,data); p=parse(frame,ts,101,ip) if ip else parse(frame,ts,link,data)
-            if not p or not math.isfinite(ts) or not -62135596800<=ts<253402300799:
-                stats['packets_skipped']+=1; continue
-            stats['packets_parsed']+=1
+        for frame,ts,link,data,context in records(path,with_context=True):
+            p=decoder.feed(frame,ts,link,data,context)
+            if not p:continue
+            ts=p.timestamp
             dns=max((len(b'.'.join(x)) for x in dns_questions(p.data)),default=0) if p.proto=='UDP' and p.dport==53 else 0
             r=dict(time=ts,src=p.src,dst=p.dst,sport=p.sport if p.proto in ('TCP','UDP') else None,
-                   dport=p.dport if p.proto in ('TCP','UDP') else None,protocol=p.proto,length=len(data),
+                   dport=p.dport if p.proto in ('TCP','UDP') else None,protocol=p.proto,length=p.wire_bytes,
                    syn=bool(p.flags&2 and not p.flags&16),dns_length=dns)
             enrich_record(r,p.data,p.flags)
             if p.proto=='TCP':
-                meta=request_metadata(p.data)
-                if meta:r.update(http_request=meta,frame=frame)
+                hit=http.observe(p)
+                if hit:
+                    meta,frames,stamp=hit
+                    r.update(http_request=meta,frame=frames[0],http_frames=frames,http_time=stamp)
             if tracker: tracker.observe(dict(r,transport_payload=p.data,tcp_seq=p.seq,tcp_flags=p.flags))
             yield r
     flows=build_flows(rows(),100000)
+    stats=decoder.finish(); stats['split_http_headers_recovered']=http.recovered; stats['split_http_buffer_evictions']=http.evicted
     if fingerprint(path)!=before: raise ValueError('Evidence changed during analysis')
     analyzed=detect_cross_flow_patterns(analyze_behaviors(extract_flow_features(flows),cfg),cfg)
     intel=Intel.load(path.parent/'intel.json') if opts.get('intel') else None
     matches=intel.enrich(analyzed) if intel else []
     report=build_report(analyzed,evidence=before,capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
                         sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=bool(intel))
-    report['parser']='native bounded parser'; report['warnings']=['Native parser supports common IPv6 extension headers, but does not reassemble fragmented IP datagrams or decrypt ESP.']
+    report['parser']='native bounded parser'; report['warnings']=[]
+    reasons=stats['skipped_reasons']
+    unresolved=sum(n for k,n in reasons.items() if '_fragment_' in k)
+    if unresolved:report['warnings'].append(f'{unresolved} fragment frames could not be safely reassembled; inspect coverage reasons.')
+    if reasons.get('encrypted_esp'):report['warnings'].append('Encrypted ESP traffic observed; plaintext is not available.')
+    other=sum(n for k,n in reasons.items() if k not in ('arp','non_ip','wifi_non_ip','encrypted_esp') and '_fragment_' not in k)
+    if other:report['warnings'].append(f'{other} frames were unsupported, protected, invalid or truncated; see coverage reasons.')
+    if http.evicted:report['warnings'].append('Split HTTP header buffer limit reached; stream coverage may be incomplete.')
+    report['coverage_note']='No findings does not prove safety. Native HTTP detection handles complete request headers and bounded contiguous split headers; out-of-order gaps, encrypted traffic, chunked bodies and evasive traffic can be missed. Short-flow correlation uses overlapping start-time windows. Reputation requires a supplied feed.'
+    report['triage_groups']=group_findings(report['timeline'])
     atomic_json(report,out)
 
 

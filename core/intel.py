@@ -60,6 +60,7 @@ class Intel:
                     hits.extend({'role':'http_host','host':req['host'],**entry} for entry in matches)
                     metrics={'http_host':req['host'],'request_time':req['time'],'indicator_sources':sorted({m['source'] for m in matches})}
                     if req['frame'] is not None: metrics['evidence_frame']=req['frame']
+                    if req.get('frames'):metrics['evidence_frames']=req['frames']
                     mark(data,'IOC_DOMAIN_MATCH',.8,metrics)
             if hits:
                 data['intel_matches'] = hits
