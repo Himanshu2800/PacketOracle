@@ -7,7 +7,7 @@ from core.threat_detector import mark
 
 
 class Intel:
-    def __init__(self, entries):
+    def __init__(self, entries, *, bundled=()):
         if not isinstance(entries, list) or len(entries) > 10000:
             raise ValueError('IOC feed must be a JSON list of at most 10000 entries')
         self.index = {}
@@ -15,7 +15,7 @@ class Intel:
         self.exact_ips = set()
         self.network_observations = {}
         self.observation_limit_reached = False
-        for item in entries:
+        for item in (*entries, *bundled):
             if not isinstance(item, dict) or not isinstance(item.get('indicator'), str):
                 raise ValueError('Each IOC requires an indicator string')
             if item.get('type') == 'domain':
@@ -32,13 +32,15 @@ class Intel:
             self.index.setdefault((network.version, network.prefixlen), {}).setdefault(int(network.network_address), []).append(info)
 
     @classmethod
-    def load(cls, path):
+    def load(cls, path, *, bundled=()):
         path = Path(path)
         if path.stat().st_size > 2*1024**2:
             raise ValueError('IOC feed exceeds 2 MiB')
-        return cls(json.loads(path.read_text(encoding='utf-8')))
+        return cls(json.loads(path.read_text(encoding='utf-8')), bundled=bundled)
 
     def match(self, value):
+        if not self.index:
+            return []
         addr = ipaddress.ip_address(value)
         matches = []
         for prefix in range(addr.max_prefixlen, -1, -1):

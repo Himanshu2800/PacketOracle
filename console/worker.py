@@ -31,6 +31,7 @@ def native_dfir(path, out, opts):
     from core.report_generator import build_report
     from core.sessions import SessionTracker
     from core.intel import Intel
+    from core.published_indicators import FEED_VERSION, PUBLISHED_INDICATORS
     from core.behavior_metadata import enrich_record
     cfg=DetectionConfig(**opts.get('config',{}))
     tracker=SessionTracker() if opts['sessions'] else None
@@ -45,7 +46,9 @@ def native_dfir(path, out, opts):
     observations = CaptureObservations()
     ftp = FTPUploads()
     tls = TLSCadence()
-    intel = Intel.load(path.parent / 'intel.json') if opts.get('intel') else None
+    operator_feed_enabled = bool(opts.get('intel'))
+    intel = (Intel.load(path.parent / 'intel.json', bundled=PUBLISHED_INDICATORS)
+             if operator_feed_enabled else Intel([], bundled=PUBLISHED_INDICATORS))
     def rows():
         for frame,ts,link,data,context in records(path,with_context=True):
             p=decoder.feed(frame,ts,link,data,context)
@@ -56,7 +59,7 @@ def native_dfir(path, out, opts):
                    dport=p.dport if p.proto in ('TCP','UDP') else None,protocol=p.proto,length=p.wire_bytes,
                    syn=bool(p.flags&2 and not p.flags&16),dns_length=dns)
             enrich_record(r,p.data,p.flags)
-            names = tuple(packet_names(p)) if intel or p.proto == 'TCP' else ()
+            names = tuple(packet_names(p))
             if p.proto=='TCP':
                 for role, name in names:
                     if role == 'tls_sni':
@@ -67,7 +70,7 @@ def native_dfir(path, out, opts):
                 if hit:
                     meta,frames,stamp=hit
                     r.update(http_request=meta,frame=frames[0],http_frames=frames,http_time=stamp)
-            if intel: intel.observe(p, names)
+            intel.observe(p, names)
             if tracker: tracker.observe(dict(r,transport_payload=p.data,tcp_seq=p.seq,tcp_flags=p.flags))
             yield r
     flows=build_flows(rows(),100000)
@@ -77,9 +80,11 @@ def native_dfir(path, out, opts):
     mark_executable_downloads(analyzed, observations.attachments)
     ftp.mark_findings(analyzed)
     tls.mark_findings(analyzed, cfg.beacon_max_cv)
-    matches=intel.enrich(analyzed) if intel else []
+    matches=intel.enrich(analyzed)
     report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
-                        sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=bool(intel))
+                        sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=True)
+    report['threat_intelligence'].update(operator_feed_enabled=operator_feed_enabled,
+        bundled_feed_version=FEED_VERSION, bundled_indicator_count=len(PUBLISHED_INDICATORS))
     report['parser']='native bounded parser'; report['warnings']=[]
     reasons=stats['skipped_reasons']
     unresolved=sum(n for k,n in reasons.items() if '_fragment_' in k)
@@ -88,7 +93,7 @@ def native_dfir(path, out, opts):
     other=sum(n for k,n in reasons.items() if k not in ('arp','non_ip','wifi_non_ip','encrypted_esp') and '_fragment_' not in k)
     if other:report['warnings'].append(f'{other} frames were unsupported, protected, invalid or truncated; see coverage reasons.')
     if http.evicted:report['warnings'].append('Split HTTP header buffer limit reached; stream coverage may be incomplete.')
-    report['coverage_note']='No findings does not prove safety. Native HTTP detection handles complete request headers and bounded contiguous split headers; out-of-order gaps, encrypted traffic, chunked bodies and evasive traffic can be missed. Short-flow correlation uses overlapping start-time windows. Reputation requires a supplied feed.'
+    report['coverage_note']='No findings does not prove safety. Native HTTP detection handles complete request headers and bounded contiguous split headers; out-of-order gaps, encrypted traffic, chunked bodies and evasive traffic can be missed. Short-flow correlation uses overlapping start-time windows. Reputation uses the bundled exact-domain snapshot and any supplied feed.'
     if intel and intel.observation_limit_reached:report['warnings'].append('IOC network name tracking reached its evidence limit.')
     if tls.limited:report['warnings'].append('TLS cadence tracking reached its evidence limit.')
     if ftp.limited:report['warnings'].append('FTP transfer tracking reached its evidence limit.')
