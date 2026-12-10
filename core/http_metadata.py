@@ -1,10 +1,11 @@
-"""Bounded cleartext HTTP request metadata; no body, URL path, or credentials retained.
+"""Bounded cleartext HTTP request metadata; no body, raw request target, or credentials retained.
 Only complete request headers within a single TCP payload are recognized.
 """
 import re
+from hashlib import sha256
 import ipaddress
 
-_REQUEST = re.compile(rb'(GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|CONNECT) [^\r\n ]{1,2048} HTTP/(1\.[01])\r\n')
+_REQUEST = re.compile(rb'(GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|CONNECT) ([^\r\n ]{1,2048}) HTTP/(1\.[01])\r\n')
 _HOST = re.compile(rb'(?im)^Host:[ \t]*([^\r\n]+)\r?$')
 _DOMAIN = re.compile(r'(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z', re.ASCII)
 
@@ -30,4 +31,18 @@ def request_metadata(payload):
         if not port.isascii() or not port.isdigit() or len(port)>5 or not 1<=int(port)<=65535:return None
     domain=normalize_domain(host)
     if not domain:return None
-    return {'host':domain,'method':req[1].decode('ascii'),'version':req[2].decode('ascii')}
+    result = {'host': domain, 'method': req[1].decode('ascii'), 'version': req[3].decode('ascii')}
+    if req[1] == b'POST':
+        fields = {}
+        for line in head.split(b'\r\n')[1:]:
+            name, sep, value = line.partition(b':')
+            if sep:
+                fields.setdefault(name.lower(), []).append(value.strip())
+        lengths = fields.get(b'content-length', [])
+        types = fields.get(b'content-type', [])
+        if (len(lengths) == len(types) == 1 and not fields.get(b'transfer-encoding')
+                and re.fullmatch(rb'[0-9]{1,4}', lengths[0])
+                and types[0].split(b';', 1)[0].strip().lower() == b'application/x-www-form-urlencoded'):
+            result.update(target_hash=sha256(req[2].split(b'?', 1)[0]).hexdigest(),
+                          declared_form_bytes=int(lengths[0]))
+    return result

@@ -107,4 +107,20 @@ class ExpandedRules(unittest.TestCase):
             events=[];replay(path,Windows(60,100,100,DetectionConfig()),events.append)
             self.assertEqual(events[0]['summary']['all_rule_counts']['DNS_NXDOMAIN_BURST'],30)
 
-if __name__=='__main__':unittest.main()
+    def test_routine_udp_cadence_and_mixed_payload(self):
+        for port, payload in (
+            (123, b'\x23' + bytes(47)),
+            (1900, b'M-SEARCH * HTTP/1.1\r\nMAN: "ssdp:discover"\r\n\r\n'),
+        ):
+            with self.subTest(port=port):
+                rows = [row(i * 5, protocol='UDP', dport=port) for i in range(12)]
+                for item in rows:
+                    enrich_record(item, payload)
+                self.assertNotIn('C2_BEACON', rules(analyze(rows)))
+                rows[0].pop('routine_udp')
+                enrich_record(rows[0], b'unknown traffic')
+                self.assertIn('C2_BEACON', rules(analyze(rows)))
+
+
+if __name__ == '__main__':
+    unittest.main()
