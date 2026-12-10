@@ -20,5 +20,6 @@ def extract_flow_features(flows):
                        'reverse_rst': reverse.get('tcp_rst', 0),
                        'reverse_payload_packets': reverse.get('tcp_payload_packets', 0),
                        'reverse_payload_bytes': reverse.get('tcp_payload_bytes', 0),
+                       'reverse_tcp_control': reverse.get('tcp_control', {}),
                        'directional_byte_ratio': size / (size + reverse_bytes) if size + reverse_bytes else 0}
     return result

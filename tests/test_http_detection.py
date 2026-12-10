@@ -55,3 +55,23 @@ class HttpDetectionTests(unittest.TestCase):
         self.assertIn('HTTP_RECURRING_FORM_POST', rules(analyze(traffic(['/check'] * 12))))
         self.assertNotIn('HTTP_RECURRING_FORM_POST', rules(analyze(traffic(['/check'] * 12, False))))
         self.assertNotIn('HTTP_RECURRING_FORM_POST', rules(analyze(traffic([f'/route/{i}' for i in range(12)]))))
+
+    def test_recurring_query_distinguishes_unrelated_paths_and_browser_headers(self):
+        def traffic(second_route, browser=False):
+            for i in range(12):
+                stamp, sport = i * 60, 41000 + i
+                host = 'primary.test' if i < 8 else 'alias.test'
+                route = '/check' if i < 8 else second_route
+                header = 'Cookie: session=opaque\r\n' if browser else ''
+                payload = (f'GET {route}?id={i} HTTP/1.1\r\nHost: {host}\r\n'
+                           f'User-Agent: sample-client\r\n{header}\r\n').encode()
+                yield dict(packet(stamp, sport=sport, dport=80), frame=i + 1,
+                           http_request=request_metadata(payload))
+                yield dict(packet(stamp + 1, src='8.8.8.8', dst='10.0.0.1', sport=80, dport=sport),
+                           payload_length=100)
+
+        for route, browser, expected in (('/check', False, 12), ('/other', False, 8), ('/check', True, 0)):
+            flows = analyze(traffic(route, browser))
+            actual = sum('HTTP_RECURRING_QUERY' in {f['rule'] for f in flow['findings']}
+                         for flow in flows.values())
+            self.assertEqual(actual, expected)

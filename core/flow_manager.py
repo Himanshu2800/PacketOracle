@@ -12,7 +12,7 @@ def build_flows(parsed_packets, max_flows=100_000):
             flows[key] = dict(start_time=t, end_time=t, packet_count=0,
                               total_bytes=0, timestamps=[], packet_sizes=[],
                               syn_count=0, dns_long_queries=0, dns_queries=0, http_requests=[], tcp_rst=0, tcp_synack=0,
-                              tcp_payload_packets=0, tcp_payload_bytes=0, routine_udp_packets=0, dns_responses=0, dns_nxdomain=0, dns_txt=0, http_rejections=0)
+                              tcp_payload_packets=0, tcp_payload_bytes=0, routine_udp_packets=0, tcp_control={}, dns_responses=0, dns_nxdomain=0, dns_txt=0, http_rejections=0)
         f = flows[key]
         f['start_time'] = min(f['start_time'], t)
         f['end_time'] = max(f['end_time'], t)
@@ -28,6 +28,8 @@ def build_flows(parsed_packets, max_flows=100_000):
             payload_length = pkt.get('payload_length', 0)
             f['tcp_payload_packets'] += int(payload_length > 0)
             f['tcp_payload_bytes'] += payload_length
+        if pkt.get('tcp_control'):
+            f['tcp_control'].setdefault(pkt['tcp_control'], pkt.get('frame'))
         f['routine_udp_packets'] += int(pkt.get('routine_udp', False))
         f['dns_responses'] += int(pkt.get('dns_response', False))
         f['dns_nxdomain'] += int(pkt.get('dns_nxdomain', False))

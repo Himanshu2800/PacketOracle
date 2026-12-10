@@ -32,6 +32,14 @@ def request_metadata(payload):
     domain=normalize_domain(host)
     if not domain:return None
     result = {'host': domain, 'method': req[1].decode('ascii'), 'version': req[3].decode('ascii')}
+    if req[1] == b'GET':
+        route, _, query = req[2].partition(b'?')
+        if (b'=' in query and not re.search(rb'(?im)^(?:Cookie|Referer):', head)
+                and not re.search(rb'(?i)\.(?:png|gif|jpe?g|css|js|ico|svg|woff2?)$', route)):
+            agents = re.findall(rb'(?im)^User-Agent:[ \t]*([^\r\n]+)', head)
+            result.update(target_hash=sha256(route).hexdigest(), automated_query=True,
+                          agent_hash=sha256(agents[0]).hexdigest() if len(agents) == 1 else None,
+                          encoded_query=bool(re.search(rb'(?:=|^)[a-zA-Z0-9%+/=_-]{96,}(?:&|$)', query)))
     if req[1] == b'POST':
         fields = {}
         for line in head.split(b'\r\n')[1:]:

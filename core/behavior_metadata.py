@@ -3,6 +3,10 @@ No DNS names, HTTP response bodies or credentials retained by these helpers.
 """
 import re
 
+_LEGACY_CALLBACK = re.compile(rb'POST /\?[0-9a-fA-F]{96,2048} HTTP/1\.[01]\r?\n')
+_DONBOT_HASH = re.compile(rb'Hash: [0-9a-fA-F]{32}\r\n')
+_IRC_CONTROL = re.compile(rb'(?m)^:[^ \r\n]+ PRIVMSG #[^ \r\n]+ :\.login [^\r\n]+\r?$')
+
 _STATUS = re.compile(rb'HTTP/1\.[01] ([1-5][0-9]{2})(?: [^\r\n]*)?\r\n')
 
 
@@ -61,11 +65,32 @@ def routine_discovery_or_time_sync(source_port, destination_port, payload):
     return False
 
 
+def tcp_control_metadata(payload):
+    data = payload[:4096]
+    if _LEGACY_CALLBACK.match(data):
+        headers = data.replace(b'\r\n', b'\n').partition(b'\n\n')
+        if headers[1] and any(line.lower().strip() == b'cb2: 1'
+                              for line in headers[0].split(b'\n')[1:]):
+            return 'encoded_http_callback'
+    if _DONBOT_HASH.match(data):
+        fields = {line.partition(b':')[0] for line in data.split(b'\r\n')}
+        if {b'ID', b'Session', b'Domain', b'RBL', b'Sent', b'Failed', b'Catchall'} <= fields:
+            return 'mail_bot_status'
+    if b'PRIVMSG #' in data and _IRC_CONTROL.search(data):
+        return 'irc_channel_login'
+    if data.startswith(b'NICK ') and b'\nUSER ' in data:
+        return 'irc_registration'
+    return None
+
+
 def enrich_record(row, payload, flags=0):
     proto, sp, dp = row['protocol'], row['sport'], row['dport']
     if proto == 'TCP':
         row['tcp_flags'] = flags
         row['payload_length'] = len(payload)
+        control = tcp_control_metadata(payload)
+        if control:
+            row['tcp_control'] = control
         if payload.startswith(b'HTTP/1.'):
             head, sep, _ = payload[:8192].partition(b'\r\n\r\n')
             m = _STATUS.match(head+b'\r\n') if sep else None
