@@ -256,8 +256,23 @@ def detect_recurring_http_queries(flows):
                 linked_routes.add(route)
         if not linked_hosts:
             continue
+        # Repeated requests on at least two shared routes corroborate a virtual-host alias.
+        routes_by_host = defaultdict(set)
+        for (host, route), requests in by_route.items():
+            if len(requests) >= 3:
+                routes_by_host[host].add(route)
+        alias_routes = defaultdict(set)
+        for host, routes in routes_by_host.items():
+            if host in linked_hosts:
+                continue
+            for anchor in linked_hosts:
+                shared = routes & routes_by_host[anchor]
+                if len(shared) >= 2:
+                    alias_routes[host].update(shared)
         linked = [(key, request) for key, request in members.items()
-                  if request['host'] in linked_hosts or request['target_hash'] in linked_routes]
+                  if request['host'] in linked_hosts
+                  or request['target_hash'] in linked_routes
+                  or request['target_hash'] in alias_routes[request['host']]]
         for key, request in linked:
             mark(flows[key], 'HTTP_RECURRING_QUERY', .60, dict(
                 http_host=request['host'], destination_port=port, request_time=request['time'],

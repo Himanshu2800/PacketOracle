@@ -75,3 +75,22 @@ class HttpDetectionTests(unittest.TestCase):
             actual = sum('HTTP_RECURRING_QUERY' in {f['rule'] for f in flow['findings']}
                          for flow in flows.values())
             self.assertEqual(actual, expected)
+
+    def test_alias_requires_two_shared_repeated_routes(self):
+        def requests(alias_routes):
+            entries = [('primary.test', '/check')] * 8 + [('primary.test', '/next')] * 3
+            entries.extend(('alias.test', route) for route in alias_routes for _ in range(3))
+            for i, (host, route) in enumerate(entries):
+                stamp, sport = i * 60, 41000 + i
+                payload = (f'GET {route}?id={i} HTTP/1.1\r\nHost: {host}\r\n'
+                           'User-Agent: sample-client\r\n\r\n').encode()
+                yield dict(packet(stamp, sport=sport, dport=80),
+                           http_request=request_metadata(payload))
+                yield dict(packet(stamp + 1, src='8.8.8.8', dst='10.0.0.1',
+                                  sport=80, dport=sport), payload_length=100)
+
+        for routes, expected in ((('/check', '/next'), 17), (('/check', '/other'), 14)):
+            flows = analyze(requests(routes))
+            actual = sum('HTTP_RECURRING_QUERY' in {f['rule'] for f in flow['findings']}
+                         for flow in flows.values())
+            self.assertEqual(actual, expected)
