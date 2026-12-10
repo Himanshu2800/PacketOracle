@@ -22,3 +22,6 @@ validation/ctf/external/
 *.keylog
 *.keys
 sslkeylog.log
+
+node_modules/
+dist/

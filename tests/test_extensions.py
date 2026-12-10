@@ -63,6 +63,13 @@ class Extensions(unittest.TestCase):
         self.assertEqual(hits[0]['matches'][0]['role'],'destination')
         with self.assertRaises(ValueError):Intel([{'indicator':'192.0.2.1/24'}])
 
+    def test_exact_ip_intel_is_a_timeline_finding(self):
+        intel = Intel([{'indicator': '8.8.8.8'}])
+        flows = analyze([packet(0)])
+        intel.enrich(flows)
+        report = build_report(flows, geo=False)
+        self.assertEqual(report['summary']['all_rule_counts'], {'IOC_IP_MATCH': 1})
+
     def test_export_formats(self):
         r=build_report(analyze(packet(t) for t in range(0,60,10)),geo=False,evidence={'sha256':'a'*64})
         e=list(serialize(r,'ecs'))[0];self.assertEqual(e['destination']['port'],443);self.assertEqual(e['rule']['name'],'C2_BEACON')

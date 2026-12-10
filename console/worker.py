@@ -23,8 +23,7 @@ def preview(path, out):
 
 
 def native_dfir(path, out, opts):
-    from ctf.capture import records, parse
-    from ctf.wireless import Wireless
+    from ctf.capture import records
     from ctf.engine import dns_questions
     from core.flow_manager import build_flows
     from core.feature_engine import extract_flow_features
@@ -32,36 +31,76 @@ def native_dfir(path, out, opts):
     from core.report_generator import build_report
     from core.sessions import SessionTracker
     from core.intel import Intel
-    from core.http_metadata import request_metadata
+    from core.published_indicators import FEED_VERSION, PUBLISHED_INDICATORS
     from core.behavior_metadata import enrich_record
-    cfg=DetectionConfig(**opts.get('config',{})); stats=dict(packets_seen=0,packets_parsed=0,packets_skipped=0)
+    cfg=DetectionConfig(**opts.get('config',{}))
     tracker=SessionTracker() if opts['sessions'] else None
-    before=fingerprint(path); wifi=Wireless()
+    from ctf.native_decode import NativeDecoder
+    from core.http_stream import SplitHTTP
+    from core.triage_groups import correlate_incidents, group_findings, mark_executable_downloads
+    from core.capture_observations import CaptureObservations
+    from core.ftp_observations import FTPUploads
+    from core.network_names import packet_names
+    from core.tls_cadence import TLSCadence
+    before=fingerprint(path); decoder=NativeDecoder(); http=SplitHTTP()
+    observations = CaptureObservations()
+    ftp = FTPUploads()
+    tls = TLSCadence()
+    operator_feed_enabled = bool(opts.get('intel'))
+    intel = (Intel.load(path.parent / 'intel.json', bundled=PUBLISHED_INDICATORS)
+             if operator_feed_enabled else Intel([], bundled=PUBLISHED_INDICATORS))
     def rows():
-        for frame,ts,link,data in records(path):
-            stats['packets_seen']+=1
-            ip=wifi.observe(frame,link,data); p=parse(frame,ts,101,ip) if ip else parse(frame,ts,link,data)
-            if not p or not math.isfinite(ts) or not -62135596800<=ts<253402300799:
-                stats['packets_skipped']+=1; continue
-            stats['packets_parsed']+=1
+        for frame,ts,link,data,context in records(path,with_context=True):
+            p=decoder.feed(frame,ts,link,data,context)
+            if not p:continue
+            ts=p.timestamp
             dns=max((len(b'.'.join(x)) for x in dns_questions(p.data)),default=0) if p.proto=='UDP' and p.dport==53 else 0
             r=dict(time=ts,src=p.src,dst=p.dst,sport=p.sport if p.proto in ('TCP','UDP') else None,
-                   dport=p.dport if p.proto in ('TCP','UDP') else None,protocol=p.proto,length=len(data),
+                   dport=p.dport if p.proto in ('TCP','UDP') else None,protocol=p.proto,length=p.wire_bytes,
                    syn=bool(p.flags&2 and not p.flags&16),dns_length=dns)
             enrich_record(r,p.data,p.flags)
+            names = tuple(packet_names(p))
             if p.proto=='TCP':
-                meta=request_metadata(p.data)
-                if meta:r.update(http_request=meta,frame=frame)
+                for role, name in names:
+                    if role == 'tls_sni':
+                        tls.observe(p, name)
+                hit=http.observe(p)
+                observations.observe(p, hit)
+                ftp.observe(p)
+                if hit:
+                    meta,frames,stamp=hit
+                    r.update(http_request=meta,frame=frames[0],http_frames=frames,http_time=stamp)
+            intel.observe(p, names)
             if tracker: tracker.observe(dict(r,transport_payload=p.data,tcp_seq=p.seq,tcp_flags=p.flags))
             yield r
     flows=build_flows(rows(),100000)
+    stats=decoder.finish(); stats['split_http_headers_recovered']=http.recovered; stats['split_http_buffer_evictions']=http.evicted
     if fingerprint(path)!=before: raise ValueError('Evidence changed during analysis')
     analyzed=detect_cross_flow_patterns(analyze_behaviors(extract_flow_features(flows),cfg),cfg)
-    intel=Intel.load(path.parent/'intel.json') if opts.get('intel') else None
-    matches=intel.enrich(analyzed) if intel else []
-    report=build_report(analyzed,evidence=before,capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
-                        sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=bool(intel))
-    report['parser']='native bounded parser'; report['warnings']=['Native parser has limited protocol coverage (e.g. no IP fragment reassembly or IPv6 extension parsing).']
+    mark_executable_downloads(analyzed, observations.attachments)
+    ftp.mark_findings(analyzed)
+    tls.mark_findings(analyzed, cfg.beacon_max_cv)
+    matches=intel.enrich(analyzed)
+    report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
+                        sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=True)
+    report['threat_intelligence'].update(operator_feed_enabled=operator_feed_enabled,
+        bundled_feed_version=FEED_VERSION, bundled_indicator_count=len(PUBLISHED_INDICATORS))
+    report['parser']='native bounded parser'; report['warnings']=[]
+    reasons=stats['skipped_reasons']
+    unresolved=sum(n for k,n in reasons.items() if '_fragment_' in k)
+    if unresolved:report['warnings'].append(f'{unresolved} fragment frames could not be safely reassembled; inspect coverage reasons.')
+    if reasons.get('encrypted_esp'):report['warnings'].append('Encrypted ESP traffic observed; plaintext is not available.')
+    other=sum(n for k,n in reasons.items() if k not in ('arp','non_ip','wifi_non_ip','encrypted_esp') and '_fragment_' not in k)
+    if other:report['warnings'].append(f'{other} frames were unsupported, protected, invalid or truncated; see coverage reasons.')
+    if http.evicted:report['warnings'].append('Split HTTP header buffer limit reached; stream coverage may be incomplete.')
+    report['coverage_note']='No findings does not prove safety. Native HTTP detection handles complete request headers and bounded contiguous split headers; out-of-order gaps, encrypted traffic, chunked bodies and evasive traffic can be missed. Short-flow correlation uses overlapping start-time windows. Reputation uses the bundled exact-domain snapshot and any supplied feed.'
+    if intel and intel.observation_limit_reached:report['warnings'].append('IOC network name tracking reached its evidence limit.')
+    if tls.limited:report['warnings'].append('TLS cadence tracking reached its evidence limit.')
+    if ftp.limited:report['warnings'].append('FTP transfer tracking reached its evidence limit.')
+    report['capture_observations'] = observations.report(cfg)
+    report['incidents'] = correlate_incidents(report['timeline'])
+    report['summary']['total_incidents'] = len(report['incidents'])
+    report['triage_groups']=group_findings(report['timeline'])
     atomic_json(report,out)
 
 
@@ -85,7 +124,7 @@ def main():
             if opts['sessions']:args+=['--sessions']
             if opts['intel']:args+=['--intel',str(root/'intel.json')]
             if opts.get('config'):args+=['--config',str(root/'config.json')]
-            if dfir(args):return 1
+            if dfir(args, capture_name=opts.get('capture_name')):return 1
         preview(path,root/'preview.json')
     elif mode=='live':
         from live.__main__ import main as live

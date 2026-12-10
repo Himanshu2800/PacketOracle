@@ -18,8 +18,22 @@ class HttpDetectionTests(unittest.TestCase):
     def test_single_flow_retransmission_not_threshold(self):
         one=next(self.rows()); self.assertNotIn('HTTP_REPEATED_POST',rules(analyze([one]*30)))
     def test_negative_cases(self):
-        for rows in (self.rows(9),self.rows(version='1.1'),self.rows(spacing=120)):
+        for rows in (self.rows(9),self.rows(version='1.1')):
             self.assertNotIn('HTTP_REPEATED_POST',rules(analyze(rows)))
+    def test_periodic_posts_across_destination_ips(self):
+        rows = list(self.rows(spacing=240))
+        for row in rows[::2]:
+            row['dst'] = '1.1.1.1'
+        flows = analyze(rows)
+        self.assertEqual(rules(flows), {'HTTP_PERIODIC_POST'})
+        for flow in flows.values():
+            self.assertEqual(flow['findings'][0]['metrics']['median_interval_seconds'], 240)
+
+    def test_irregular_long_interval_posts(self):
+        rows = list(self.rows(spacing=240))
+        rows[-1]['time'] += 600
+        self.assertNotIn('HTTP_PERIODIC_POST', rules(analyze(rows)))
+
     def test_exact_domain_intel(self):
         flows=analyze(self.rows(1)); intel=Intel([{'type':'domain','indicator':'EXAMPLE.test','label':'lab'}]); matches=intel.enrich(flows)
         self.assertEqual(len(matches),1); self.assertEqual(rules(flows),{'IOC_DOMAIN_MATCH'})

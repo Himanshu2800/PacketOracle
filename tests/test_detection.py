@@ -61,6 +61,13 @@ class DetectionTests(unittest.TestCase):
         cfg = DetectionConfig(flood_pps=50)
         self.assertEqual(rules(analyze([packet(i/100) for i in range(200)], cfg)), {'FLOOD'})
 
+    def test_fast_tcp_transfer_with_reverse_traffic_is_not_a_rate_only_flood(self):
+        cfg = DetectionConfig(flood_pps=50)
+        outgoing = [dict(packet(i/100, length=1400), payload_length=1346) for i in range(200)]
+        acknowledgments = [packet(i/100, src='8.8.8.8', dst='10.0.0.1',
+                                  sport=443, dport=40000, length=54) for i in range(200)]
+        self.assertNotIn('FLOOD', rules(analyze(outgoing + acknowledgments, cfg)))
+
     def test_distributed_flood(self):
         cfg = DetectionConfig(flood_pps=50, window_seconds=5)
         packets = [packet(i/100, src=f'10.0.0.{source}') for source in range(1,6) for i in range(100)]

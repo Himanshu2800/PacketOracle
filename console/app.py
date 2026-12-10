@@ -293,6 +293,7 @@ def start(cid:str,opts:Options):
         try:DetectionConfig(**opts.config)
         except (TypeError,ValueError) as e:raise HTTPException(400,str(e)) from None
         if opts.config:(c['root']/'config.json').write_text(json.dumps(opts.config), encoding='utf-8')
+        data['capture_name'] = c['name']
         (c['root']/'options.json').write_text(json.dumps(data), encoding='utf-8');c['mode']=opts.mode;c['status']='running'
         if opts.mode=='live':
             c['live_source']='replay' if opts.replay else 'interface'

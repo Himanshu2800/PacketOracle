@@ -48,8 +48,9 @@ def build_report(analyzed_flows, evidence=None, capture_stats=None, config=None,
             'coverage_note': 'No findings means no configured rule matched, not a clean capture. HTTP detection sees complete cleartext request headers in a single TCP payload only; TLS, split headers, unknown protocols and slow or evasive activity may be missed. DNS/HTTP observations can include retransmissions. Short-flow correlation uses overlapping start-time windows; long flows, cross-window activity and encrypted application traffic can be missed. Reputation requires an operator-supplied feed.',
             'session_analysis': sessions, 'threat_intelligence': {'enabled': intel_enabled, 'matched_flows': intel_matches or []},
             'summary': {'total_events': len(timeline), 'total_flows': len(analyzed_flows),
-                        'unique_behaviors': sorted(counts), 'behavior_counts': dict(counts),
-                        'all_rule_counts': dict(rules)}, 'timeline': timeline}
+                        'unique_behaviors': sorted(rules), 'behavior_counts': dict(rules),
+                        'primary_behavior_counts': dict(counts),
+                        'all_rule_counts': dict(rules), 'total_rule_matches': sum(rules.values())}, 'timeline': timeline}
 
 
 def save_report(analyzed_flows, output_path='reports/forensic_report.json', **kwargs):

@@ -47,6 +47,11 @@ class DetectionConfig:
 
 
 RULES = {
+    'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
+    'IOC_IP_MATCH': ('medium', None, 'A flow endpoint exactly matches an operator-supplied IP indicator; verify indicator context'),
+    'IOC_NETWORK_NAME_MATCH': ('medium', None, 'A threat intelligence domain matched a DNS query or visible TLS server name'),
+    'FTP_OUTBOUND_UPLOAD': ('medium', 'T1048.003', 'A public FTP server acknowledged an outbound STOR transfer; authorized uploads can match'),
+    'HTTP_EXECUTABLE_DOWNLOAD': ('medium', 'T1105', 'HTTP attachment declares an EXE and its response body starts with MZ; execution and complete transfer are unverified'),
     'TCP_SYN_FLOOD': ('medium', None, 'High rate of SYN starts without observed reverse SYN-ACK; incomplete capture or retransmission possible'),
     'TCP_RESET_BURST': ('medium', None, 'Concentrated TCP resets; possible service disruption or connection failures'),
     'HORIZONTAL_SCAN': ('medium', 'T1046', 'Many hosts probed on one TCP port without observed successful exchange'),
@@ -59,10 +64,11 @@ RULES = {
     'DNS_LONG_QUERY_FANOUT': ('medium', 'T1071.004', 'Many distinct DNS flows containing long queries; possible tunnel, legitimate long names possible'),
     'HTTP_AUTH_REJECTION_BURST': ('medium', None, 'Many separate cleartext HTTP 401/403/407 response flows; auth failures or policy blocks possible'),
     'POSSIBLE_AGGREGATE_EXFIL': ('medium', None, 'Large asymmetric outbound traffic spread across multiple short flows; legitimate uploads possible'),
+    'HTTP_PERIODIC_POST': ('medium', 'T1071.001', 'Regular cleartext HTTP/1.0 POSTs across outbound connections over multiple minutes; scheduled clients possible'),
     'HTTP_REPEATED_POST': ('medium', 'T1071.001', 'Repeated cleartext HTTP/1.0 POSTs across distinct outbound flows to the same host; possible automated callback, benign clients possible'),
-    'IOC_DOMAIN_MATCH': ('high', None, 'Observed HTTP Host matches an operator-supplied domain indicator; verify feed provenance and context'),
+    'IOC_DOMAIN_MATCH': ('high', None, 'Observed HTTP Host matches a threat intelligence domain indicator; verify feed provenance and context'),
     'ICMP_FLOOD': ('high', None, 'Elevated ICMP packet rate'),
-    'FLOOD': ('medium', None, 'High rate from one directional flow'),
+    'FLOOD': ('medium', None, 'High directional packet rate without evidence of a two-way TCP exchange'),
     'DDOS': ('high', 'T1498', 'Multiple sources with high aggregate rate to one destination'),
     'DNS_TUNNELING': ('medium', 'T1071.004', 'Repeated unusually long DNS queries'),
     'C2_BEACON': ('medium', 'T1071', 'Periodic low-jitter traffic; benign polling possible'),
@@ -84,6 +90,13 @@ def mark(data, behavior, score, metrics):
         data['behavior'], data['confidence'] = behavior, score
 
 
+def uncorroborated_tcp_rate(protocol, flow):
+    """A two-way TCP exchange needs more than packet rate for a flood finding."""
+    return (protocol == 'TCP' and flow.get('reverse_packets', 0) > 0
+            and (flow.get('reverse_synack', 0) or flow.get('tcp_synack', 0)
+                 or flow.get('tcp_payload_packets', 0) or flow.get('reverse_payload_packets', 0)))
+
+
 def analyze_behaviors(featured_flows, config=None):
     cfg = config or DetectionConfig()
     out = {}
@@ -94,7 +107,7 @@ def analyze_behaviors(featured_flows, config=None):
         n, duration, pps = f['packet_count'], f['duration'], f['packets_per_sec']
         if protocol in ('ICMP', 'ICMPv6') and n >= 20 and duration > 0 and pps >= cfg.icmp_pps:
             mark(data, 'ICMP_FLOOD', .75, {'packets': n, 'packets_per_sec': pps})
-        elif n >= 100 and duration >= 1 and pps >= cfg.flood_pps:
+        elif n >= 100 and duration >= 1 and pps >= cfg.flood_pps and not uncorroborated_tcp_rate(protocol, f):
             mark(data, 'FLOOD', .65, {'packets': n, 'packets_per_sec': pps})
         if protocol in ('UDP', 'TCP') and dport == 53 and f.get('dns_long_queries', 0) >= cfg.dns_long_queries:
             mark(data, 'DNS_TUNNELING', .6, {'long_queries': f['dns_long_queries'], 'query_length_threshold': 60})
@@ -118,6 +131,43 @@ def analyze_behaviors(featured_flows, config=None):
     return out
 
 
+def periodic_cadence(times, minimum_interval, maximum_cv):
+    gaps = [end - start for start, end in zip(times, times[1:])]
+    if not gaps or min(gaps) <= 0:
+        return None
+    interval = median(gaps)
+    variability = pstdev(gaps) / mean(gaps)
+    if minimum_interval <= interval <= 3600 and variability <= maximum_cv:
+        return {'median_interval_seconds': interval, 'interval_cv': variability}
+    return None
+
+
+def detect_periodic_posts(flows, cfg):
+    groups = defaultdict(list)
+    for (src, dst, _, port, proto), flow in flows.items():
+        if proto != 'TCP' or not ip_address(dst).is_global:
+            continue
+        source = ip_address(src)
+        if not source.is_private or source.is_loopback or source.is_multicast:
+            continue
+        for request in flow.get('http_requests', []):
+            if request['method'] == 'POST' and request['version'] == '1.0':
+                groups[src, request['host'], port].append((request, flow))
+    for (_, host, port), members in groups.items():
+        if len(members) < cfg.http_post_flows:
+            continue
+        members.sort(key=lambda member: member[0]['time'])
+        cadence = periodic_cadence([req['time'] for req, _ in members], 60, cfg.beacon_max_cv)
+        if cadence is None:
+            continue
+        for req, flow in members:
+            metrics = dict(cadence, http_host=host, destination_port=port,
+                           distinct_directional_flows=len(members), request_time=req['time'])
+            if req.get('frames'):
+                metrics['evidence_frames'] = req['frames']
+            mark(flow, 'HTTP_PERIODIC_POST', .65, metrics)
+
+
 def detect_cross_flow_patterns(analyzed_flows, config=None):
     """Two overlapping fixed windows; group by flow start, not every packet."""
     cfg = config or DetectionConfig()
@@ -136,13 +186,15 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
                 scans[(bucket, src)].append((key, data))
             if proto == 'TCP' and data.get('syn_count', 0) and data['packet_count'] <= 10 and dport in AUTH_PORTS:
                 attempts[(bucket, src, dst, dport)].append((key, data))
-            if data['duration'] > 0 and data['duration'] <= cfg.window_seconds and data['packet_count'] >= 20:
+            if (0 < data['duration'] <= cfg.window_seconds and data['packet_count'] >= 20
+                    and not uncorroborated_tcp_rate(proto, data)):
                 flood[(bucket, dst, dport, proto)].append((key, data))
         for (_,src,host), group in posts.items():
             if len(group) >= cfg.http_post_flows:
                 for data, req in group.values():
                     metrics={'http_host':host,'distinct_directional_flows':len(group),'window_seconds':cfg.window_seconds,'request_time':req['time']}
                     if req['frame'] is not None: metrics['evidence_frame']=req['frame']
+                    if req.get('frames'):metrics['evidence_frames']=req['frames']
                     mark(data,'HTTP_REPEATED_POST',.65,metrics)
         for group in scans.values():
             targets = len({(k[1], k[3]) for k, _ in group})
@@ -159,7 +211,9 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
             if sources >= cfg.ddos_sources and aggregate_pps >= cfg.flood_pps:
                 for _, data in group:
                     mark(data, 'DDOS', .75, {'distinct_sources': sources, 'window_normalized_pps': aggregate_pps, 'window_seconds': cfg.window_seconds})
-    return expanded_cross_flow(analyzed_flows, cfg)
+    expanded_cross_flow(analyzed_flows, cfg)
+    detect_periodic_posts(analyzed_flows, cfg)
+    return analyzed_flows
 
 
 # These groups use short directional flows and overlapping start-time windows.

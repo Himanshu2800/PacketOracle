@@ -1,6 +1,7 @@
 ## V4: HTTP malware triage
 
 **Anonymous web edition (deployment candidate):** Upload a PCAP/PCAPNG, investigate network behavior or CTF flags, download results, and let temporary cases expire. No accounts or persistent evidence database. See [web deployment guide](PUBLIC_WEB.md). Physical monitoring remains local-only; do not publicly expose the local console.
+**Browser edition (static deployment candidate):** Analyze PCAP/PCAPNG files privately in a Web Worker with no backend or registration. See [browser deployment guide](BROWSER_WEB.md). Native live monitoring remains in the local edition.
 
 
 Adds a generic cross-flow HTTP/1.0 POST heuristic and optional exact-domain IOC matching, plus explicit limited-coverage warnings. See [MALWARE_DETECTION.md](MALWARE_DETECTION.md) for evidence and limitations. No remote endpoints are contacted.

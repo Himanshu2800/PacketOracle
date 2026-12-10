@@ -1,0 +1,29 @@
+name: Browser edition validation
+on:
+  push:
+    branches: [browser-static-web, main]
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'console/static/**'
+      - 'core/**'
+      - 'ctf/**'
+      - 'console/worker.py'
+      - 'package.json'
+      - '.github/workflows/browser.yml'
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: node --check dist/app.js && node --check dist/bridge.js && node --check dist/analysis-worker.js
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:web

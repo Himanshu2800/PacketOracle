@@ -1,0 +1,179 @@
+{
+  "filename": "2023-10-12-DarkGate-infection-traffic.pcap",
+  "sha256": "c63707e1d36a227d5939c400769cf8d9dd15fa6faa6fe8ef528a6a6ffc47c837",
+  "size_bytes": 9591238,
+  "baseline": {
+    "frames": 47032,
+    "ip_packets": 45488,
+    "arp_skipped": 1544,
+    "flows": 8426,
+    "HTTP_REPEATED_POST": 3839,
+    "CROSS_FLOW_BEACON": 3619
+  },
+  "acceptance_targets": {
+    "preserve_post_flows": 3839,
+    "long_interval_post_flows": 70,
+    "delivery_artifacts": 2,
+    "periodic_mqtt": "informational only",
+    "preserve_original_filename": true
+  },
+  "provenance": "Baseline report supplied by operator; capture hash verified. Acceptance targets from independent analyst feedback, not yet reproduced by upgraded engine. Raw capture intentionally excluded.",
+  "observed_native": {
+    "capture_stats": {
+      "packets_seen": 47032,
+      "packets_parsed": 45488,
+      "packets_skipped": 1544
+    },
+    "summary": {
+      "total_events": 3839,
+      "total_flows": 8426,
+      "unique_behaviors": [
+        "HTTP_REPEATED_POST"
+      ],
+      "behavior_counts": {
+        "HTTP_REPEATED_POST": 3839
+      },
+      "all_rule_counts": {
+        "HTTP_REPEATED_POST": 3839,
+        "HTTP_PERIODIC_POST": 70,
+        "CROSS_FLOW_BEACON": 3619
+      }
+    },
+    "baseline_finding_ids_preserved": true,
+    "periodic_post_port": 8080,
+    "median_periodic_post_interval_seconds": 240.283,
+    "http_attachments": [
+      {
+        "filename": "Autoit3.exe",
+        "declared_bytes": 893608,
+        "http_host": "hgfdytrywq.com",
+        "client": "10.10.10.113",
+        "server": "104.21.91.46",
+        "server_port": 80,
+        "request_frames": [
+          6
+        ],
+        "response_frames": [
+          8
+        ]
+      },
+      {
+        "filename": "gdlxsh",
+        "declared_bytes": 12708,
+        "http_host": "hgfdytrywq.com",
+        "client": "10.10.10.113",
+        "server": "104.21.91.46",
+        "server_port": 80,
+        "request_frames": [
+          1025
+        ],
+        "response_frames": [
+          1027
+        ]
+      },
+      {
+        "filename": "yjnchp",
+        "declared_bytes": 397320,
+        "http_host": "hgfdytrywq.com",
+        "client": "10.10.10.113",
+        "server": "104.21.91.46",
+        "server_port": 80,
+        "request_frames": [
+          1050
+        ],
+        "response_frames": [
+          1052
+        ]
+      }
+    ],
+    "periodic_mqtt": [
+      {
+        "median_interval_seconds": 975.4622160196304,
+        "interval_cv": 2.377721214650471e-05,
+        "source": "10.10.10.113",
+        "destination": "54.146.113.169",
+        "destination_port": 1883,
+        "distinct_connections": 17,
+        "evidence_frames": [
+          4988,
+          7736,
+          10147,
+          12526,
+          14955,
+          18367,
+          21423,
+          23902,
+          26407,
+          28985,
+          31417,
+          33885,
+          36648,
+          39173,
+          41566,
+          43995,
+          46459
+        ],
+        "severity": "informational"
+      }
+    ],
+    "original_filename_preserved": true,
+    "attachment_scope": "Three binary attachment headers observed, including two extensionless filenames. Declared sizes are not verified transfers."
+  },
+  "observed_incident_correlation": {
+    "summary": {
+      "total_events": 3840,
+      "total_flows": 8426,
+      "unique_behaviors": [
+        "CROSS_FLOW_BEACON",
+        "HTTP_EXECUTABLE_DOWNLOAD",
+        "HTTP_PERIODIC_POST",
+        "HTTP_REPEATED_POST"
+      ],
+      "behavior_counts": {
+        "HTTP_EXECUTABLE_DOWNLOAD": 1,
+        "HTTP_REPEATED_POST": 3839
+      },
+      "all_rule_counts": {
+        "HTTP_EXECUTABLE_DOWNLOAD": 1,
+        "HTTP_REPEATED_POST": 3839,
+        "HTTP_PERIODIC_POST": 70,
+        "CROSS_FLOW_BEACON": 3619
+      },
+      "total_rule_matches": 7529,
+      "total_incidents": 1
+    },
+    "incident": {
+      "severity": "high",
+      "score": 0.85,
+      "http_host": "hgfdytrywq.com",
+      "unique_flow_count": 3840,
+      "callback_flow_count": 3839,
+      "periodic_flow_count": 70,
+      "candidate_attack_techniques": [
+        "T1105",
+        "T1071.001"
+      ],
+      "downloads": [
+        {
+          "filename": "Autoit3.exe",
+          "declared_bytes": 893608,
+          "content_type": "application/octet-stream",
+          "http_host": "hgfdytrywq.com",
+          "client": "10.10.10.113",
+          "client_port": 64642,
+          "server": "104.21.91.46",
+          "server_port": 80,
+          "response_time": 1697141350.660482,
+          "user_agent": "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.19041.3031",
+          "mz_magic": true,
+          "request_frames": [
+            6
+          ],
+          "response_frames": [
+            8
+          ]
+        }
+      ]
+    }
+  }
+}
