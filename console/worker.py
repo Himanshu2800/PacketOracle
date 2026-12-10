@@ -57,7 +57,7 @@ def native_dfir(path, out, opts):
             if not p:continue
             ts=p.timestamp
             dns=max((len(b'.'.join(x)) for x in dns_questions(p.data)),default=0) if p.proto=='UDP' and p.dport==53 else 0
-            r=dict(time=ts,src=p.src,dst=p.dst,sport=p.sport if p.proto in ('TCP','UDP') else None,
+            r=dict(time=ts,frame=p.frame,src=p.src,dst=p.dst,sport=p.sport if p.proto in ('TCP','UDP') else None,
                    dport=p.dport if p.proto in ('TCP','UDP') else None,protocol=p.proto,length=p.wire_bytes,
                    syn=bool(p.flags&2 and not p.flags&16),dns_length=dns)
             enrich_record(r,p.data,p.flags)

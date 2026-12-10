@@ -122,5 +122,32 @@ class ExpandedRules(unittest.TestCase):
                 self.assertIn('C2_BEACON', rules(analyze(rows)))
 
 
+    def test_tcp_control_requires_payload_evidence(self):
+        callback = b'POST /?' + b'a7' * 50 + b' HTTP/1.1\nCB2: 1\n\n'
+        status = (b'Hash: ' + b'4' * 32 + b'\r\nID: test\r\nSession: test\r\nDomain: test\r\n'
+                  b'RBL: 0\r\nSent: 1\r\nFailed: 0\r\nCatchall: 0\r\n')
+        for value, rule, fragment in (
+            (callback, 'HTTP_ENCODED_CALLBACK', b'CB2: 1'),
+            (status, 'MAIL_BOT_STATUS', b'Catchall: 0'),
+        ):
+            with self.subTest(rule=rule):
+                sample = row(0, dport=4444, frame=23)
+                enrich_record(sample, value)
+                flows = analyze([sample])
+                [finding] = next(iter(flows.values()))['findings']
+                self.assertEqual(finding['rule'], rule)
+                self.assertEqual(finding['metrics']['evidence_frames'], [23])
+                sample = row(0, dport=6667)
+                enrich_record(sample, value.replace(fragment, b''))
+                self.assertNotIn(rule, rules(analyze([sample])))
+
+        register = row(0, dport=6667)
+        reply = row(1, src='8.8.8.8', dst='10.0.0.1', sport=6667, dport=40000)
+        enrich_record(register, b'NICK helper\r\nUSER helper 0 0 :helper\r\n')
+        enrich_record(reply, b':peer PRIVMSG #room :.login omitted\r\n')
+        self.assertNotIn('IRC_CHANNEL_CONTROL', rules(analyze([register])))
+        self.assertIn('IRC_CHANNEL_CONTROL', rules(analyze([register, reply])))
+
+
 if __name__ == '__main__':
     unittest.main()

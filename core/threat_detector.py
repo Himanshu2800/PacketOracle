@@ -51,6 +51,10 @@ RULES = {
     'DIRECT_TCP_ACTIVITY': ('medium', 'T1095', 'Unclassified outbound TCP on a nonstandard port with no earlier DNS answer observed'),
     'DIRECT_TCP_UPLOAD_AFTER_RECON': ('medium', 'T1041', 'Outbound-dominant payload after clustered IP/geolocation lookups; purpose unverified'),
     'TCP_PERIODIC_CONNECTION_ATTEMPT': ('medium', None, 'Regular outbound attempts across connections without observed payload; check connection outcome'),
+    'HTTP_ENCODED_CALLBACK': ('medium', 'T1071.001', 'Encoded HTTP request with a matching callback protocol marker'),
+    'MAIL_BOT_STATUS': ('medium', 'T1095', 'Structured mail bot status message with digest, session and sending counters'),
+    'IRC_CHANNEL_CONTROL': ('medium', 'T1071', 'IRC registration followed by a channel login command'),
+    'HTTP_RECURRING_QUERY': ('medium', 'T1071.001', 'Repeated machine-like HTTP queries to one endpoint'),
     'HTTP_RECURRING_FORM_POST': ('medium', 'T1071.001', 'Recurring compact form POSTs to one HTTP endpoint across distinct connections'),
     'TLS_DIRECT_RECONNECT': ('medium', 'T1071', 'Repeated direct TLS connections without visible SNI or prior DNS, with similar durations and recurring starts'),
     'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
@@ -110,6 +114,18 @@ def analyze_behaviors(featured_flows, config=None):
         src, dst, sport, dport, protocol = key
         data = {**f, 'behavior': 'NORMAL', 'confidence': 0.0, 'findings': []}
         out[key] = data
+        if protocol == 'TCP':
+            control = f.get('tcp_control', {})
+            reverse_control = f.get('reverse_tcp_control', {})
+            for signature, rule in (('encoded_http_callback', 'HTTP_ENCODED_CALLBACK'),
+                                    ('mail_bot_status', 'MAIL_BOT_STATUS')):
+                if signature in control:
+                    frames = [control[signature]] if control[signature] is not None else []
+                    mark(data, rule, .75, {'evidence_frames': frames})
+            if 'irc_registration' in control and 'irc_channel_login' in reverse_control:
+                frames = [frame for frame in (control['irc_registration'], reverse_control['irc_channel_login'])
+                          if frame is not None]
+                mark(data, 'IRC_CHANNEL_CONTROL', .65, {'evidence_frames': frames})
         n, duration, pps = f['packet_count'], f['duration'], f['packets_per_sec']
         if protocol in ('ICMP', 'ICMPv6') and n >= 20 and duration > 0 and pps >= cfg.icmp_pps:
             mark(data, 'ICMP_FLOOD', .75, {'packets': n, 'packets_per_sec': pps})
@@ -196,13 +212,56 @@ def detect_recurring_form_posts(flows, config):
             continue
         interval = median(gaps)
         recurring = sum(abs(gap - interval) <= interval * .30 for gap in gaps)
-        if not 5 <= interval <= 600 or recurring < max(5, len(gaps) // 3):
+        recurring_run = any(periodic_cadence(times[index:index + 6], 5, config.beacon_max_cv)
+                            for index in range(len(times) - 5))
+        if not 5 <= interval <= 600 or (recurring < max(5, len(gaps) // 3) and not recurring_run):
             continue
         for key, request in members.items():
             mark(flows[key], 'HTTP_RECURRING_FORM_POST', .65, dict(
                 http_host=host, destination_port=port, median_interval_seconds=interval,
                 recurring_intervals=recurring, distinct_directional_flows=len(members),
                 request_time=request['time'], evidence_frames=request.get('frames', [])))
+
+
+def detect_recurring_http_queries(flows):
+    groups = defaultdict(dict)
+    for key, flow in flows.items():
+        client, server, _, port, proto = key
+        if proto != 'TCP' or not ip_address(server).is_global:
+            continue
+        for request in flow.get('http_requests', ()):
+            if request.get('automated_query'):
+                groups[client, server, port, request.get('agent_hash') or request['host']][key] = request
+    for (_, _, port, _), members in groups.items():
+        if len(members) < 8:
+            continue
+        by_route = defaultdict(list)
+        for key, request in members.items():
+            if flows[key].get('reverse_payload_packets'):
+                by_route[request['host'], request['target_hash']].append(request)
+        linked_hosts = set()
+        linked_routes = set()
+        for (host, route), requests in by_route.items():
+            if len(requests) < 6:
+                continue
+            times = sorted(request['time'] for request in requests)
+            gaps = [end - start for start, end in zip(times, times[1:]) if end > start]
+            if len(gaps) < 5 or times[-1] - times[0] < 180:
+                continue
+            interval = median(gaps)
+            consistent = sum(abs(gap - interval) <= interval * .30 for gap in gaps)
+            if (20 <= interval <= 600 and consistent >= max(5, len(gaps) // 2)
+                    or sum(r['encoded_query'] for r in requests) >= 6):
+                linked_hosts.add(host)
+                linked_routes.add(route)
+        if not linked_hosts:
+            continue
+        linked = [(key, request) for key, request in members.items()
+                  if request['host'] in linked_hosts or request['target_hash'] in linked_routes]
+        for key, request in linked:
+            mark(flows[key], 'HTTP_RECURRING_QUERY', .60, dict(
+                http_host=request['host'], destination_port=port, request_time=request['time'],
+                distinct_directional_flows=len(linked), evidence_frames=request.get('frames', [])))
 
 
 def detect_cross_flow_patterns(analyzed_flows, config=None):
@@ -252,6 +311,7 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
     expanded_cross_flow(analyzed_flows, cfg)
     detect_periodic_posts(analyzed_flows, cfg)
     detect_recurring_form_posts(analyzed_flows, cfg)
+    detect_recurring_http_queries(analyzed_flows)
     return analyzed_flows
 
 
