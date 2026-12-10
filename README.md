@@ -148,6 +148,21 @@ python -m tools.benchmark --synthetic 100000 -o validation/local-performance.jso
 
 For real datasets, prepare a JSON list of objects such as `{"pcap":"captures/benign.pcap","labels":[]}` and `{"pcap":"captures/scanning.pcap","labels":["PORT_SCAN"]}`. Paths are relative to the manifest. Labels must be exhaustive for the supported rules and independently verified; do not treat all unsupported attacks as benign. Evaluate on held-out captures, avoid tuning on test labels, and report per-rule precision, recall, F1 and false-positive rate with counts. Metrics are capture-level multilabel, not flow-level or packet-level; undefined denominators are null. The harness does not download datasets or fabricate ground truth. CI runs generated fixtures and checks exact capture-label agreement.
 
+For the CTU-13 development benchmark, download the botnet PCAP and matching labeled Binetflow for each scenario. The Binetflow files are in each scenario's `detailed-bidirectional-flow-labels` directory. Use scenarios 2, 4, 5, 6, and 7, with the scenario 4 ICMP PCAP. The paths below are example local names for those files. The normal control is the separately published scenario 9 normal PCAP.
+
+```bash
+python -m tools.ctu_benchmark \
+  --case data/02.pcap data/02.binetflow \
+  --case data/04.pcap data/04.binetflow \
+  --case data/05.pcap data/05.binetflow \
+  --case data/06.pcap data/06.binetflow \
+  --case data/07.pcap data/07.binetflow \
+  --normal data/09-normal.pcap \
+  --expected-observable 712 --target 710 -o validation/ctu-c2-results.json
+```
+
+The command runs the native offline engine with the operator IOC feed disabled. The JSON includes the input hashes, counted rules, per-scenario misses and normal-control alerts. The command still writes the report when the score falls short, then exits with status 1. Flow matching uses bidirectional endpoints and a two-second tolerance for overlapping timestamps. The result measures coverage on the listed development captures.
+
 `validation/synthetic-10000.json` and `synthetic-100000.json` contain measured results for synthetic parsed packets on the authoring runtime. These exclude PCAP parsing, disk I/O, optional enrichment, and sessions, and include Python tracemalloc overhead. Peak memory is traced Python allocations, not process RSS. `TEST_RESULTS.txt` records local unit tests. Scapy, GeoIP and Docker were unavailable locally; full packet integration, container and real-world corpus validation remain outstanding. CI is configured but not yet executed on GitHub.
 
 ## Remaining production gates
