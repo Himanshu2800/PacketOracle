@@ -46,3 +46,22 @@ class CaptureObservationsTests(unittest.TestCase):
         self.assertEqual(cadence['severity'], 'informational')
         self.assertEqual(cadence['median_interval_seconds'], 975)
         self.assertEqual(cadence['distinct_connections'], 8)
+
+    def test_cleartext_executable_reference_retains_frames_and_discards_query(self):
+        observer = CaptureObservations()
+        first = b'[update]\r\nurl=http://downloads.example.test:8080/update.exe?token=redacted\r\n'
+        second = b'md5=' + b'a' * 32 + b'\r\n'
+        chunks = b''.join(f'{len(part):x}\r\n'.encode() + part + b'\r\n' for part in (first, second))
+        head = (b'HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\n'
+                b'Transfer-Encoding: chunked\r\n\r\n')
+        request = ({'host': 'updates.example.test', 'method': 'GET'}, [7], 7)
+        observer.observe(packet(7, b''), request)
+        observer.observe(packet(8, head + chunks[:-4], response=True))
+        self.assertEqual(observer.update_references, [])
+        observer.observe(packet(7, b''), request)
+        observer.observe(packet(9, head + chunks + b'0\r\n\r\n', response=True))
+        self.assertEqual(observer.report(DetectionConfig())['http_update_references'], [{
+            'manifest_host': 'updates.example.test', 'download_host': 'downloads.example.test',
+            'download_port': 8080, 'filename': 'update.exe', 'declared_md5': 'a' * 32,
+            'client': '10.0.0.1', 'server': '8.8.8.8', 'request_frames': [7], 'response_frames': [9],
+        }])

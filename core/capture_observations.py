@@ -1,7 +1,9 @@
 """Bounded HTTP attachment and MQTT cadence metadata for native offline triage."""
 from collections import OrderedDict, defaultdict
+from urllib.parse import urlsplit
 import re
 
+from .http_metadata import normalize_domain
 from .threat_detector import periodic_cadence
 
 _ATTACHMENT = re.compile(rb'attachment;[ \t]*filename="([a-z0-9_. -]{1,128})"', re.I)
@@ -26,6 +28,69 @@ def attachment_headers(lines):
     return None
 
 
+_MANIFEST_SECTION = re.compile(rb'^\[[a-zA-Z][a-zA-Z0-9_-]{0,63}\]$')
+_EXECUTABLE_NAME = re.compile(r'[a-z0-9_.-]{1,120}\.exe', re.I)
+
+
+def cleartext_update_references(headers, body):
+    fields_by_header = defaultdict(list)
+    for line in headers:
+        name, sep, value = line.partition(b':')
+        if sep:
+            fields_by_header[name.lower()].append(value.strip().lower())
+    types = [value.split(b';', 1)[0].strip() for value in fields_by_header[b'content-type']]
+    if types != [b'text/plain'] or fields_by_header[b'content-encoding'] not in ([], [b'identity']):
+        return []
+    transfer = fields_by_header[b'transfer-encoding']
+    if transfer:
+        if transfer != [b'chunked']:
+            return []
+        # Keep only chunks whose size and terminating CRLF are present in the capture.
+        chunks = []
+        while body:
+            size, separator, rest = body.partition(b'\r\n')
+            if not separator or not re.fullmatch(rb'[a-fA-F0-9]{1,8}', size):
+                break
+            length = int(size, 16)
+            if length == 0 or rest[length:length + 2] != b'\r\n':
+                break
+            chunks.append(rest[:length])
+            body = rest[length + 2:]
+        body = b''.join(chunks)
+    # The response buffer is bounded by the caller. Ignore a clipped final line.
+    sections = []
+    fields = None
+    for raw in body.split(b'\n')[:-1]:
+        line = raw.strip()
+        if line.startswith(b'['):
+            fields = None
+            if _MANIFEST_SECTION.fullmatch(line):
+                fields = defaultdict(list)
+                sections.append(fields)
+        elif fields is not None:
+            key, sep, value = line.partition(b'=')
+            if sep and key.lower() in (b'url', b'md5'):
+                fields[key.lower()].append(value.strip())
+    references = []
+    for fields in sections:
+        urls, digests = fields[b'url'], fields[b'md5']
+        if (len(urls) != 1 or len(digests) != 1 or not re.fullmatch(rb'[!-~]+', urls[0])
+                or not re.fullmatch(rb'[a-fA-F0-9]{32}', digests[0])):
+            continue
+        try:
+            url = urlsplit(urls[0].decode('ascii'))
+            host = normalize_domain(url.hostname or '')
+            port = url.port
+        except (ValueError, UnicodeError):
+            continue
+        filename = url.path.rsplit('/', 1)[-1]
+        if (url.scheme == 'http' and host and url.username is None and url.password is None
+                and _EXECUTABLE_NAME.fullmatch(filename)):
+            references.append(dict(download_host=host, download_port=port or 80,
+                                   filename=filename, declared_md5=digests[0].decode('ascii').lower()))
+    return references
+
+
 def mqtt_connect(payload):
     # MQTT CONNECT has fixed flags and a protocol name after Remaining Length.
     if not payload.startswith(b'\x10'):
@@ -44,6 +109,7 @@ class CaptureObservations:
     def __init__(self):
         self.pending = OrderedDict()
         self.attachments = []
+        self.update_references = []
         self.mqtt = defaultdict(dict)
         self.limited = False
 
@@ -68,8 +134,17 @@ class CaptureObservations:
             status = _STATUS.fullmatch(start) if sep else None
             if status and int(status[1]) >= 200:
                 host, frames, stamp, user_agent = self.pending.pop(reverse)
-                attachment = attachment_headers(lines) if status[1] == b'200' else None
-                if attachment and 0 <= packet.timestamp - stamp <= 60:
+                timely_success = status[1] == b'200' and 0 <= packet.timestamp - stamp <= 60
+                attachment = attachment_headers(lines) if timely_success else None
+                if timely_success:
+                    for reference in cleartext_update_references(lines, body):
+                        if len(self.update_references) >= 1000:
+                            self.limited = True
+                            break
+                        self.update_references.append(dict(reference, manifest_host=host,
+                           client=packet.dst, server=packet.src, request_frames=frames,
+                           response_frames=list(packet.frames or (packet.frame,))))
+                if attachment:
                     if len(self.attachments) < 1000:
                         self.attachments.append(dict(attachment, http_host=host,
                             client=packet.dst, client_port=packet.dport, server=packet.src, server_port=packet.sport,
@@ -104,5 +179,5 @@ class CaptureObservations:
                                     distinct_connections=len(flows), evidence_frames=[frame for _, frame in ordered],
                                     severity='informational'))
         return {'http_attachments': self.attachments, 'periodic_mqtt': cadence,
-                'limit_reached': self.limited,
+                'http_update_references': self.update_references, 'limit_reached': self.limited,
                 'note': 'HTTP attachments reflect declared headers. Transfer completion, file contents and execution are unverified.'}

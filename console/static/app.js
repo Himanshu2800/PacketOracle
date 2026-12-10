@@ -76,6 +76,12 @@ function renderCaptureObservations(root, observations){
  root.append(node('p',observations.note,'muted'),node('h3','HTTP attachment headers'));
  root.append(table(['Declared filename','HTTP host','Declared bytes','Content-Type','Magic','User-Agent','Request frames','Response frames'],
   observations.http_attachments.map(x=>[x.filename,x.http_host,x.declared_bytes,x.content_type,x.mz_magic===true?'MZ':x.mz_magic===false?'Other':'Unavailable',x.user_agent,x.request_frames,x.response_frames])));
+ if(observations.http_update_references?.length){
+  root.append(node('h3','Cleartext update references'),
+   node('p','These manifests advertise executables. Download and execution are unverified.','muted'),
+   table(['Manifest host','Download host','Port','Executable','Declared MD5','Request frames','Response frames'],
+    observations.http_update_references.map(x=>[x.manifest_host,x.download_host,x.download_port,x.filename,x.declared_md5,x.request_frames,x.response_frames])));
+ }
  root.append(node('h3','Periodic MQTT connections'));
  root.append(table(['Source','Destination','Connections','Median interval (s)','Evidence frames'],
   observations.periodic_mqtt.map(x=>[x.source,x.destination,x.distinct_connections,x.median_interval_seconds,x.evidence_frames])));
