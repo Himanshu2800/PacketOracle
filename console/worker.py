@@ -64,9 +64,9 @@ def native_dfir(path, out, opts):
             names = tuple(packet_names(p))
             hit = None
             if p.proto=='TCP':
-                for role, name in names:
-                    if role == 'tls_sni':
-                        tls.observe(p, name)
+                server_name = next((name for role, name in names if role == 'tls_sni'), None)
+                tls.observe(p, server_name)
+                tls.observe_direct(p, server_name)
                 hit=http.observe(p)
                 observations.observe(p, hit)
                 ftp.observe(p)
@@ -84,6 +84,8 @@ def native_dfir(path, out, opts):
     mark_executable_downloads(analyzed, observations.attachments)
     ftp.mark_findings(analyzed)
     tls.mark_findings(analyzed, cfg.beacon_max_cv)
+    if not outbound.dns_limited:
+        tls.mark_direct_findings(analyzed, outbound.resolved, cfg.beacon_max_cv)
     activity, episodes = outbound.summarize(analyzed, cfg)
     matches=intel.enrich(analyzed)
     report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],

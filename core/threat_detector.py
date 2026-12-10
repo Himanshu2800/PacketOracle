@@ -51,6 +51,7 @@ RULES = {
     'DIRECT_TCP_ACTIVITY': ('medium', 'T1095', 'Unclassified outbound TCP on a nonstandard port with no earlier DNS answer observed'),
     'DIRECT_TCP_UPLOAD_AFTER_RECON': ('medium', 'T1041', 'Outbound-dominant payload after clustered IP/geolocation lookups; purpose unverified'),
     'TCP_PERIODIC_CONNECTION_ATTEMPT': ('medium', None, 'Regular outbound attempts across connections without observed payload; check connection outcome'),
+    'TLS_DIRECT_RECONNECT': ('medium', 'T1071', 'Repeated direct TLS connections without visible SNI or prior DNS, with similar durations and recurring starts'),
     'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
     'IOC_IP_MATCH': ('medium', None, 'A flow endpoint exactly matches an operator-supplied IP indicator; verify indicator context'),
     'IOC_NETWORK_NAME_MATCH': ('medium', None, 'A threat intelligence domain matched a DNS query or visible TLS server name'),

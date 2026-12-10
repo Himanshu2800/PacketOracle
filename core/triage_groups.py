@@ -73,21 +73,40 @@ def correlate_incidents(timeline):
 
 def group_findings(timeline):
     groups = {}
+    direct_tls = {(event['source'], event['destination'], event['source_port'], event['destination_port'])
+                  for event in timeline
+                  if any(f['rule'] == 'TLS_DIRECT_RECONNECT' for f in event['findings'])}
     for event in timeline:
         hosts = {f['metrics'].get('http_host') for f in event['findings']
                  if f['rule'] in CALLBACK_RULES}
         for finding in event['findings']:
             rule = finding['rule']
+            if rule == 'IOC_IP_MATCH' and event['protocol'] == 'TCP':
+                src, dst = event['source'], event['destination']
+                sport, dport = event['source_port'], event['destination_port']
+                if (src, dst, sport, dport) in direct_tls or (dst, src, dport, sport) in direct_tls:
+                    continue
             host = finding['metrics'].get('http_host')
             if rule == 'CROSS_FLOW_BEACON' and len(hosts) == 1:
                 host = next(iter(hosts))
             is_callback = rule in CALLBACK_RULES or (rule == 'CROSS_FLOW_BEACON' and host is not None)
             family = 'HTTP_CALLBACK' if is_callback else rule
             destination = None if is_callback else event['destination']
-            key = (event['source'], destination, event['protocol'], family, host)
+            port = event['destination_port'] if rule == 'TLS_DIRECT_RECONNECT' else None
+            key = (event['source'], destination, event['protocol'], family, host, port)
             group = groups.setdefault(key, dict(source=key[0], destination=destination,
                 protocol=key[2], rule=family, host=host, first_utc=event['start_utc'],
                 last_utc=event['end_utc'], ids=set(), rules=set(), destinations=set(), sample_finding_ids=[]))
+            if port is not None:
+                group['destination_port'] = port
+                group['severity'] = 'medium'
+                frames = group.setdefault('sample_evidence_frames', [])
+                for frame in finding['metrics']['evidence_frames']:
+                    if len(frames) < 15 and frame not in frames:
+                        frames.append(frame)
+                if any(f['rule'] == 'IOC_IP_MATCH' for f in event['findings']):
+                    group['rules'].add('IOC_IP_MATCH')
+                    group['ioc_corroborated'] = True
             group['rules'].add(rule)
             group['destinations'].add(event['destination'])
             group['first_utc'] = min(group['first_utc'], event['start_utc'])
@@ -102,4 +121,4 @@ def group_findings(timeline):
     rows = sorted(groups.values(), key=lambda g: (-g['flow_count'], g['source'],
                   g['destination'] or '', g['rule'], g['host'] or ''))
     return dict(total_groups=len(rows), groups=rows[:1000],
-                note='HTTP callback groups count each flow once across matching rules. Individual rule matches remain in the timeline.')
+                note='Groups consolidate overlapping HTTP callback rules and direct TLS endpoint evidence. Individual rule matches remain in the timeline.')
