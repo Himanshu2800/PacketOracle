@@ -59,6 +59,7 @@ try{
  assert.match(await page.locator('#output').innerText(),/coverage\.pcap/);
  await page.getByRole('button',{name:'Capture observations',exact:true}).click();
  assert.match(await page.locator('#output').innerText(),/HTTP attachment headers/);
+ assert.match(await page.locator('#output').innerText(),/SMTP and Telegram API contacts/);
  await page.getByRole('button',{name:'Coverage',exact:true}).click();
  assert.match(await page.locator('#output').innerText(),/arp/);
  assert.match(await page.locator('#output').innerText(),/Split HTTP headers/);

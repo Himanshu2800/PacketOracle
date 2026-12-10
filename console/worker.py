@@ -42,10 +42,12 @@ def native_dfir(path, out, opts):
     from core.ftp_observations import FTPUploads
     from core.network_names import packet_names
     from core.tls_cadence import TLSCadence
+    from core.outbound_activity import OutboundActivity, outbound_incidents
     before=fingerprint(path); decoder=NativeDecoder(); http=SplitHTTP()
     observations = CaptureObservations()
     ftp = FTPUploads()
     tls = TLSCadence()
+    outbound = OutboundActivity()
     operator_feed_enabled = bool(opts.get('intel'))
     intel = (Intel.load(path.parent / 'intel.json', bundled=PUBLISHED_INDICATORS)
              if operator_feed_enabled else Intel([], bundled=PUBLISHED_INDICATORS))
@@ -60,6 +62,7 @@ def native_dfir(path, out, opts):
                    syn=bool(p.flags&2 and not p.flags&16),dns_length=dns)
             enrich_record(r,p.data,p.flags)
             names = tuple(packet_names(p))
+            hit = None
             if p.proto=='TCP':
                 for role, name in names:
                     if role == 'tls_sni':
@@ -71,6 +74,7 @@ def native_dfir(path, out, opts):
                     meta,frames,stamp=hit
                     r.update(http_request=meta,frame=frames[0],http_frames=frames,http_time=stamp)
             intel.observe(p, names)
+            outbound.observe(p, names, hit)
             if tracker: tracker.observe(dict(r,transport_payload=p.data,tcp_seq=p.seq,tcp_flags=p.flags))
             yield r
     flows=build_flows(rows(),100000)
@@ -80,6 +84,7 @@ def native_dfir(path, out, opts):
     mark_executable_downloads(analyzed, observations.attachments)
     ftp.mark_findings(analyzed)
     tls.mark_findings(analyzed, cfg.beacon_max_cv)
+    activity, episodes = outbound.summarize(analyzed, cfg)
     matches=intel.enrich(analyzed)
     report=build_report(analyzed,evidence={**before, 'filename': opts.get('capture_name') or before['filename']},capture_stats=stats,config=asdict(cfg),geo=opts['geoip'],
                         sessions=tracker.report() if tracker else None,intel_matches=matches,intel_enabled=True)
@@ -98,7 +103,8 @@ def native_dfir(path, out, opts):
     if tls.limited:report['warnings'].append('TLS cadence tracking reached its evidence limit.')
     if ftp.limited:report['warnings'].append('FTP transfer tracking reached its evidence limit.')
     report['capture_observations'] = observations.report(cfg)
-    report['incidents'] = correlate_incidents(report['timeline'])
+    report['outbound_activity'] = activity
+    report['incidents'] = correlate_incidents(report['timeline']) + outbound_incidents(report['timeline'], episodes, activity['service_contacts'])
     report['summary']['total_incidents'] = len(report['incidents'])
     report['triage_groups']=group_findings(report['timeline'])
     atomic_json(report,out)
