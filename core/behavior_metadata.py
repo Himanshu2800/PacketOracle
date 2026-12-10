@@ -38,6 +38,29 @@ def dns_metadata(payload, tcp=False):
     return {'dns_length': length-1, 'dns_txt': int.from_bytes(payload[pos:pos+2], 'big')==16}
 
 
+def routine_discovery_or_time_sync(source_port, destination_port, payload):
+    if 123 in (source_port, destination_port) and len(payload) == 48:
+        version = (payload[0] >> 3) & 7
+        mode = payload[0] & 7
+        if 1 <= version <= 4 and (mode == 3 and destination_port == 123
+                                  or mode == 4 and source_port == 123):
+            return True
+    if 1900 not in (source_port, destination_port):
+        return False
+    head, sep, _ = payload[:2048].partition(b'\r\n\r\n')
+    if not sep:
+        return False
+    first, _, headers = head.partition(b'\r\n')
+    headers = headers.lower().split(b'\r\n')
+    if first == b'M-SEARCH * HTTP/1.1':
+        return any(line.partition(b':')[2].strip() == b'"ssdp:discover"'
+                   for line in headers if line.startswith(b'man:'))
+    if first == b'NOTIFY * HTTP/1.1':
+        return any(line.partition(b':')[2].strip() in (b'ssdp:alive', b'ssdp:byebye', b'ssdp:update')
+                   for line in headers if line.startswith(b'nts:'))
+    return False
+
+
 def enrich_record(row, payload, flags=0):
     proto, sp, dp = row['protocol'], row['sport'], row['dport']
     if proto == 'TCP':
@@ -47,6 +70,8 @@ def enrich_record(row, payload, flags=0):
             head, sep, _ = payload[:8192].partition(b'\r\n\r\n')
             m = _STATUS.match(head+b'\r\n') if sep else None
             if m: row['http_status'] = int(m[1])
+    if proto == 'UDP' and routine_discovery_or_time_sync(sp, dp, payload):
+        row['routine_udp'] = True
     if proto in ('TCP','UDP') and 53 in (sp, dp):
         meta = dns_metadata(payload, tcp=proto=='TCP')
         if dp==53 and not meta.get('dns_response'): row.update(meta)

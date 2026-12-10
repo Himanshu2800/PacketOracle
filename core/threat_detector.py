@@ -51,6 +51,7 @@ RULES = {
     'DIRECT_TCP_ACTIVITY': ('medium', 'T1095', 'Unclassified outbound TCP on a nonstandard port with no earlier DNS answer observed'),
     'DIRECT_TCP_UPLOAD_AFTER_RECON': ('medium', 'T1041', 'Outbound-dominant payload after clustered IP/geolocation lookups; purpose unverified'),
     'TCP_PERIODIC_CONNECTION_ATTEMPT': ('medium', None, 'Regular outbound attempts across connections without observed payload; check connection outcome'),
+    'HTTP_RECURRING_FORM_POST': ('medium', 'T1071.001', 'Recurring compact form POSTs to one HTTP endpoint across distinct connections'),
     'TLS_DIRECT_RECONNECT': ('medium', 'T1071', 'Repeated direct TLS connections without visible SNI or prior DNS, with similar durations and recurring starts'),
     'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
     'IOC_IP_MATCH': ('medium', None, 'A flow endpoint exactly matches an operator-supplied IP indicator; verify indicator context'),
@@ -125,7 +126,8 @@ def analyze_behaviors(featured_flows, config=None):
                 mark(data, 'TCP_RESET_BURST', .5, {'reset_observations': resets, 'resets_per_second': resets/duration})
         times = f['timestamps']
         gaps = [b-a for a, b in zip(times, times[1:])]
-        if protocol in ('TCP', 'UDP') and dport != 53 and n >= cfg.beacon_min_packets and gaps:
+        routine_udp = protocol == 'UDP' and f.get('routine_udp_packets', 0) == n
+        if protocol in ('TCP', 'UDP') and not routine_udp and dport != 53 and n >= cfg.beacon_min_packets and gaps:
             avg = mean(gaps)
             cv = pstdev(gaps) / avg if avg > 0 else math.inf
             if 1 <= median(gaps) <= 3600 and cv <= cfg.beacon_max_cv and f['avg_packet_size'] <= 500:
@@ -171,6 +173,36 @@ def detect_periodic_posts(flows, cfg):
             if req.get('frames'):
                 metrics['evidence_frames'] = req['frames']
             mark(flow, 'HTTP_PERIODIC_POST', .65, metrics)
+
+
+def detect_recurring_form_posts(flows, config):
+    groups = defaultdict(dict)
+    for key, flow in flows.items():
+        client, server, _, port, proto = key
+        if proto != 'TCP' or not ip_address(server).is_global or not flow.get('reverse_payload_packets'):
+            continue
+        for request in flow.get('http_requests', ()):
+            size = request.get('declared_form_bytes', 0)
+            if request['method'] == 'POST' and 1 <= size <= 1024:
+                groups[client, server, port, request['host'], request['target_hash']][key] = request
+    for (_, _, port, host, _), members in groups.items():
+        if len(members) < max(8, config.http_post_flows):
+            continue
+        times = sorted(request['time'] for request in members.values())
+        if times[-1] - times[0] < 300:
+            continue
+        gaps = [end - start for start, end in zip(times, times[1:]) if end > start]
+        if len(gaps) < 7:
+            continue
+        interval = median(gaps)
+        recurring = sum(abs(gap - interval) <= interval * .30 for gap in gaps)
+        if not 5 <= interval <= 600 or recurring < max(5, len(gaps) // 3):
+            continue
+        for key, request in members.items():
+            mark(flows[key], 'HTTP_RECURRING_FORM_POST', .65, dict(
+                http_host=host, destination_port=port, median_interval_seconds=interval,
+                recurring_intervals=recurring, distinct_directional_flows=len(members),
+                request_time=request['time'], evidence_frames=request.get('frames', [])))
 
 
 def detect_cross_flow_patterns(analyzed_flows, config=None):
@@ -219,6 +251,7 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
                     mark(data, 'DDOS', .75, {'distinct_sources': sources, 'window_normalized_pps': aggregate_pps, 'window_seconds': cfg.window_seconds})
     expanded_cross_flow(analyzed_flows, cfg)
     detect_periodic_posts(analyzed_flows, cfg)
+    detect_recurring_form_posts(analyzed_flows, cfg)
     return analyzed_flows
 
 

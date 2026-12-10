@@ -39,3 +39,19 @@ class HttpDetectionTests(unittest.TestCase):
         self.assertEqual(len(matches),1); self.assertEqual(rules(flows),{'IOC_DOMAIN_MATCH'})
         self.assertEqual(matches[0]['matches'][0]['host'],'example.test')
         self.assertEqual(Intel([{'type':'domain','indicator':'other.test'}]).enrich(analyze(self.rows(1))),[])
+
+    def test_recurring_compact_form_posts_require_distinct_connections_and_responses(self):
+        def traffic(paths, replies=True):
+            for i, path in enumerate(paths):
+                stamp, port = i * 60, 41000 + i
+                payload = (f'POST {path} HTTP/1.1\r\nHost: example.test\r\n'
+                           'Content-Type: application/x-www-form-urlencoded\r\n'
+                           'Content-Length: 27\r\n\r\n').encode()
+                yield dict(packet(stamp, src='9.9.9.9', sport=port, dport=80),
+                           frame=i + 1, http_request=request_metadata(payload))
+                if replies:
+                    yield dict(packet(stamp + .5, src='8.8.8.8', dst='9.9.9.9', sport=80, dport=port),
+                               payload_length=100)
+        self.assertIn('HTTP_RECURRING_FORM_POST', rules(analyze(traffic(['/check'] * 12))))
+        self.assertNotIn('HTTP_RECURRING_FORM_POST', rules(analyze(traffic(['/check'] * 12, False))))
+        self.assertNotIn('HTTP_RECURRING_FORM_POST', rules(analyze(traffic([f'/route/{i}' for i in range(12)]))))
