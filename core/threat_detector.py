@@ -47,6 +47,10 @@ class DetectionConfig:
 
 
 RULES = {
+    'DIRECT_TCP_FOLLOWUP_UPLOAD': ('medium', 'T1041', 'Outbound-dominant transfers followed a sustained inbound-dominant TCP session to the same endpoint'),
+    'DIRECT_TCP_ACTIVITY': ('medium', 'T1095', 'Unclassified outbound TCP on a nonstandard port with no earlier DNS answer observed'),
+    'DIRECT_TCP_UPLOAD_AFTER_RECON': ('medium', 'T1041', 'Outbound-dominant payload after clustered IP/geolocation lookups; purpose unverified'),
+    'TCP_PERIODIC_CONNECTION_ATTEMPT': ('medium', None, 'Regular outbound attempts across connections without observed payload; check connection outcome'),
     'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
     'IOC_IP_MATCH': ('medium', None, 'A flow endpoint exactly matches an operator-supplied IP indicator; verify indicator context'),
     'IOC_NETWORK_NAME_MATCH': ('medium', None, 'A threat intelligence domain matched a DNS query or visible TLS server name'),
@@ -204,7 +208,8 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
         for group in attempts.values():
             if len(group) >= cfg.repeated_attempts:
                 for _, data in group:
-                    mark(data, 'BRUTE_FORCE', .55, {'short_connection_flows': len(group), 'window_seconds': cfg.window_seconds})
+                    outcome = ('reset_before_handshake' if data.get('reverse_rst') and not data.get('reverse_synack') else 'outcome_unconfirmed')
+                    mark(data, 'BRUTE_FORCE', .55, {'short_connection_flows': len(group), 'window_seconds': cfg.window_seconds, 'connection_outcome': outcome})
         for group in flood.values():
             sources = len({key[0] for key, _ in group})
             aggregate_pps = sum(d['packet_count'] for _, d in group) / cfg.window_seconds
@@ -276,5 +281,8 @@ def expanded_cross_flow(flows, cfg):
                 ratio=sent/(sent+reverse) if sent+reverse else 0
                 metrics.update(bytes=sent,directional_byte_ratio=ratio); fired=n>=cfg.aggregate_exfil_flows and sent>=cfg.aggregate_exfil_bytes and ratio>=.9
             if fired:
-                for key,d in members: mark(d,rule,.55,metrics)
+                for key,d in members:
+                    outcome = ('reset_before_handshake' if d.get('reverse_rst') and not d.get('reverse_synack') else 'outcome_unconfirmed')
+                    mark(d,rule,.55,dict(metrics, connection_outcome=outcome)
+                         if rule == 'CROSS_FLOW_BEACON' and key[4] == 'TCP' else metrics)
     return flows

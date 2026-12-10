@@ -37,7 +37,7 @@ await copy('web/bridge.js','bridge.js');
 await copy('web/analysis-worker.js','analysis-worker.js');
 await copy('web/browser_engine.py','browser_engine.py');
 const engine={};
-const paths=['console/__init__.py','console/worker.py','core/__init__.py','core/evidence.py','core/behavior_metadata.py','core/capture_observations.py','core/ftp_observations.py','core/network_names.py','core/published_indicators.py','core/tls_cadence.py','core/feature_engine.py','core/flow_manager.py','core/http_metadata.py','core/intel.py','core/report_generator.py','core/sessions.py','core/threat_detector.py','ctf/__init__.py','ctf/capture.py','ctf/native_decode.py','core/http_stream.py','core/triage_groups.py','ctf/engine.py','ctf/header_channels.py','ctf/stego.py','ctf/wireless.py','tools/export_siem.py'];
+const paths=['console/__init__.py','console/worker.py','core/__init__.py','core/evidence.py','core/behavior_metadata.py','core/capture_observations.py','core/ftp_observations.py','core/network_names.py','core/published_indicators.py','core/tls_cadence.py','core/outbound_activity.py','core/feature_engine.py','core/flow_manager.py','core/http_metadata.py','core/intel.py','core/report_generator.py','core/sessions.py','core/threat_detector.py','ctf/__init__.py','ctf/capture.py','ctf/native_decode.py','core/http_stream.py','core/triage_groups.py','ctf/engine.py','ctf/header_channels.py','ctf/stego.py','ctf/wireless.py','tools/export_siem.py'];
 for(const p of paths)engine[p]=await fs.readFile(p,'utf8');
 await fs.writeFile(path.join(out,'engine.json'),JSON.stringify(engine));
 await fs.mkdir(path.join(out,'runtime'));
