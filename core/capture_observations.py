@@ -181,3 +181,30 @@ class CaptureObservations:
         return {'http_attachments': self.attachments, 'periodic_mqtt': cadence,
                 'http_update_references': self.update_references, 'limit_reached': self.limited,
                 'note': 'HTTP attachments reflect declared headers. Transfer completion, file contents and execution are unverified.'}
+
+
+def cross_domain_post_groups(flows):
+    """Summarize similarly shaped cleartext POSTs across hostnames."""
+    groups = defaultdict(list)
+    for (client, _, _, port, protocol), flow in flows.items():
+        if protocol != 'TCP':
+            continue
+        for request in flow.get('http_requests', ()):
+            if 'post_shape' in request:
+                groups[client, port, request['post_shape']].append(request)
+
+    leads = []
+    for (client, port, _), requests in groups.items():
+        domains = sorted({request['host'] for request in requests})
+        if len(domains) < 4:
+            continue
+        stamps = [request['time'] for request in requests]
+        frames = sorted({frame for request in requests for frame in request['frames'] if frame is not None})
+        leads.append(dict(
+            client=client, destination_port=port, distinct_hostnames=len(domains),
+            observed_flow_host_pairs=len(requests), sample_hostnames=domains[:16],
+            first_seen=min(stamps), last_seen=max(stamps),
+            evidence_frame_count=len(frames), sample_evidence_frames=frames[:32]))
+    leads.sort(key=lambda lead: (-lead['distinct_hostnames'], -lead['observed_flow_host_pairs'],
+                                 lead['first_seen'], lead['client'], lead['destination_port']))
+    return dict(cross_domain_post_groups=leads[:25], total_groups=len(leads))

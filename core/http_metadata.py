@@ -82,6 +82,17 @@ def request_metadata(payload):
                 fields.setdefault(name.lower(), []).append(value.strip())
         lengths = fields.get(b'content-length', [])
         types = fields.get(b'content-type', [])
+        agents = fields.get(b'user-agent', [])
+        if (len(agents) == len(types) == len(lengths) == 1 and agents[0]
+                and not fields.get(b'transfer-encoding')
+                and re.fullmatch(rb'[0-9]{1,10}', lengths[0]) and int(lengths[0]) > 0):
+            route = req[2].split(b'?', 1)[0]
+            mime = types[0].split(b';', 1)[0].strip().lower()
+            if route.startswith(b'/') and re.fullmatch(rb'[a-z0-9.+-]+/[a-z0-9.+-]+', mime):
+                # Preserve the route for common paths and normalize short opaque segments.
+                if re.fullmatch(rb'/[a-zA-Z0-9]{4,12}/', route):
+                    route = b'/' + b'*' * (len(route) - 2) + b'/'
+                result['post_shape'] = sha256(b'\0'.join((route, mime, agents[0]))).hexdigest()
         if (len(lengths) == len(types) == 1 and not fields.get(b'transfer-encoding')
                 and re.fullmatch(rb'[0-9]{1,4}', lengths[0])
                 and types[0].split(b';', 1)[0].strip().lower() == b'application/x-www-form-urlencoded'):
