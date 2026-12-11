@@ -83,11 +83,30 @@ def tcp_control_metadata(payload):
     return None
 
 
+def first_payload_profile(payload):
+    """Keep only protocol framing and byte-diversity metadata."""
+    if payload.startswith(b'\x16\x03\x00\x00') and len(payload) >= 125:
+        record_end = 5 + int.from_bytes(payload[3:5], 'big')
+        hello_end = 9 + int.from_bytes(payload[6:9], 'big')
+        suffix = payload[record_end:record_end + 64]
+        if (payload[5] == 1 and payload[9:11] == b'\x03\x00'
+                and 47 <= record_end == hello_end <= len(payload) - 64
+                and not 20 <= suffix[0] <= 24 and len(set(suffix)) >= 45):
+            return 'ssl3_hello_opaque_suffix'
+    if (len(payload) >= 256 and not 20 <= payload[0] <= 24
+            and len(set(payload[:256])) >= 145):
+        return 'unframed_binary'
+    return None
+
+
 def enrich_record(row, payload, flags=0):
     proto, sp, dp = row['protocol'], row['sport'], row['dport']
     if proto == 'TCP':
         row['tcp_flags'] = flags
         row['payload_length'] = len(payload)
+        profile = first_payload_profile(payload)
+        if profile:
+            row['first_payload_profile'] = profile
         control = tcp_control_metadata(payload)
         if control:
             row['tcp_control'] = control

@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from core.behavior_metadata import enrich_record
 from core.evidence import fingerprint, validate_output, atomic_json
 from core.flow_manager import build_flows
 from core.feature_engine import extract_flow_features
@@ -23,6 +24,42 @@ def rules(result):
 
 
 class DetectionTests(unittest.TestCase):
+    def test_tls_mimic_requires_unframed_initial_server_payload(self):
+        # A 51-byte handshake body is followed by data outside the SSL record.
+        hello = bytes.fromhex('1603000037010000330300') + bytes(49)
+        binary = bytes(range(64, 256)) + bytes(range(64))
+        rule = 'TLS_MIMIC_BINARY_EXCHANGE'
+        for client, server, expected in (
+            (hello + binary, binary, True),
+            (hello, binary, False),
+            (hello + binary, b'\x16\x03\x00' + binary, False),
+        ):
+            rows = [
+                enrich_record(packet(0, syn=True), b'', 2),
+                enrich_record(packet(1, src='8.8.8.8', dst='10.0.0.1', sport=443, dport=40000), b'', 18),
+                enrich_record(dict(packet(2), frame=3), client, 24),
+                enrich_record(dict(packet(3, src='8.8.8.8', dst='10.0.0.1', sport=443, dport=40000),
+                                   frame=4), server, 24),
+            ]
+            self.assertEqual(rule in rules(analyze(rows)), expected)
+
+    def test_c2_endpoint_correlation_requires_same_client_and_recent_anchor(self):
+        rows = [
+            dict(packet(0), payload_length=128, tcp_control='encoded_http_callback'),
+        ]
+        for stamp, port, client in ((50, 40001, '10.0.0.1'),
+                                    (60, 40002, '10.0.0.2'),
+                                    (1900, 40003, '10.0.0.1')):
+            rows.extend((
+                packet(stamp, src=client, sport=port, syn=True),
+                dict(packet(stamp + 1, src='8.8.8.8', dst=client, sport=443, dport=port),
+                     tcp_flags=18),
+            ))
+        findings = analyze(rows)
+        matches = {key[2] for key, flow in findings.items()
+                   if 'C2_ENDPOINT_CONNECTION' in {item['rule'] for item in flow['findings']}}
+        self.assertEqual(matches, {40001})
+
     def test_beacon(self):
         self.assertIn('C2_BEACON', rules(analyze(packet(t) for t in range(0, 60, 10))))
 

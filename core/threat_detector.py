@@ -1,4 +1,5 @@
 """Explainable heuristics, not malware identification or calibrated probabilities."""
+from bisect import bisect_left
 from collections import defaultdict
 from dataclasses import dataclass, fields
 from ipaddress import ip_address
@@ -54,8 +55,13 @@ RULES = {
     'HTTP_ENCODED_CALLBACK': ('medium', 'T1071.001', 'Encoded HTTP request with a matching callback protocol marker'),
     'MAIL_BOT_STATUS': ('medium', 'T1095', 'Structured mail bot status message with digest, session and sending counters'),
     'IRC_CHANNEL_CONTROL': ('medium', 'T1071', 'IRC registration followed by a channel login command'),
+    'HTTP_OPAQUE_QUERY_CALLBACK': ('medium', 'T1071.001', 'Repeated opaque HTTP queries with malformed escaping and a server reply'),
     'HTTP_RECURRING_QUERY': ('medium', 'T1071.001', 'Repeated machine-like HTTP queries to one endpoint'),
     'HTTP_RECURRING_FORM_POST': ('medium', 'T1071.001', 'Recurring compact form POSTs to one HTTP endpoint across distinct connections'),
+    'C2_HTTP_ENDPOINT_ACTIVITY': ('low', 'T1071.001', 'HTTP request near corroborated opaque callbacks to the same virtual host and endpoint'),
+    'C2_HTTP_REFERRER_LINK': ('low', 'T1071.001', 'HTTP request refers to a page with nearby C2 evidence from the same client'),
+    'C2_ENDPOINT_CONNECTION': ('low', 'T1071', 'Payload-free TCP connection to an endpoint with nearby C2 evidence from the same client'),
+    'TLS_MIMIC_BINARY_EXCHANGE': ('medium', 'T1001.003', 'SSLv3 ClientHello framing followed by unframed binary in both directions'),
     'TLS_DIRECT_RECONNECT': ('medium', 'T1071', 'Repeated direct TLS connections without visible SNI or prior DNS, with similar durations and recurring starts'),
     'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
     'IOC_IP_MATCH': ('medium', None, 'A flow endpoint exactly matches an operator-supplied IP indicator; verify indicator context'),
@@ -122,6 +128,12 @@ def analyze_behaviors(featured_flows, config=None):
                 if signature in control:
                     frames = [control[signature]] if control[signature] is not None else []
                     mark(data, rule, .75, {'evidence_frames': frames})
+            first, client_frame = f.get('first_payload_profile', (None, None))
+            reverse_first, server_frame = f.get('reverse_first_payload_profile', (None, None))
+            if (f.get('syn_count') and f.get('reverse_synack')
+                    and first == 'ssl3_hello_opaque_suffix' and reverse_first == 'unframed_binary'):
+                frames = [frame for frame in (client_frame, server_frame) if frame is not None]
+                mark(data, 'TLS_MIMIC_BINARY_EXCHANGE', .75, {'evidence_frames': frames})
             if 'irc_registration' in control and 'irc_channel_login' in reverse_control:
                 frames = [frame for frame in (control['irc_registration'], reverse_control['irc_channel_login'])
                           if frame is not None]
@@ -223,6 +235,24 @@ def detect_recurring_form_posts(flows, config):
                 request_time=request['time'], evidence_frames=request.get('frames', [])))
 
 
+def detect_opaque_http_callbacks(flows):
+    groups = defaultdict(dict)
+    for key, flow in flows.items():
+        client, server, _, port, proto = key
+        if proto != 'TCP' or not flow.get('reverse_payload_packets') or not ip_address(server).is_global:
+            continue
+        for request in flow.get('http_requests', ()):
+            if request.get('opaque_callback_query'):
+                groups[client, server, port, request['host'], request['target_hash']][key] = request
+    for (_, _, port, host, _), members in groups.items():
+        if len(members) < 2:
+            continue
+        for key, request in members.items():
+            mark(flows[key], 'HTTP_OPAQUE_QUERY_CALLBACK', .65, dict(
+                http_host=host, destination_port=port, request_time=request['time'],
+                distinct_directional_flows=len(members), evidence_frames=request.get('frames', [])))
+
+
 def detect_recurring_http_queries(flows):
     groups = defaultdict(dict)
     for key, flow in flows.items():
@@ -279,6 +309,107 @@ def detect_recurring_http_queries(flows):
                 distinct_directional_flows=len(linked), evidence_frames=request.get('frames', [])))
 
 
+def detect_c2_http_endpoint_activity(flows):
+    episodes = defaultdict(list)
+    for (client, server, source_port, port, protocol), flow in flows.items():
+        for finding in flow['findings']:
+            if finding['rule'] == 'HTTP_OPAQUE_QUERY_CALLBACK':
+                metrics = finding['metrics']
+                episodes[client, server, port, metrics['http_host']].append(
+                    (metrics['request_time'], source_port, tuple(metrics['evidence_frames'])))
+    for entries in episodes.values():
+        entries.sort()
+
+    for (client, server, source_port, port, protocol), flow in flows.items():
+        if protocol != 'TCP' or not flow.get('reverse_payload_packets'):
+            continue
+        for request in flow.get('http_requests', ()):
+            if request.get('opaque_callback_query'):
+                continue
+            entries = episodes.get((client, server, port, request['host']), ())
+            stamp = request['time']
+            end = bisect_left(entries, (stamp,))
+            start = bisect_left(entries, (stamp - 45,))
+            recent = [(time, frames) for time, anchor_port, frames in entries[start:end]
+                      if anchor_port != source_port]
+            if len(recent) >= 2:
+                frames = set(request['frames'])
+                frames.update(frame for _, anchor_frames in recent for frame in anchor_frames)
+                mark(flow, 'C2_HTTP_ENDPOINT_ACTIVITY', .45, dict(
+                    http_host=request['host'], destination_port=port, request_time=stamp,
+                    preceding_callback_count=len(recent), evidence_frames=sorted(frames)))
+                break
+
+
+def detect_c2_http_referrer_links(flows):
+    anchor_rules = {'HTTP_OPAQUE_QUERY_CALLBACK', 'HTTP_RECURRING_QUERY'}
+    anchors = defaultdict(list)
+    for key, flow in flows.items():
+        for finding in flow['findings']:
+            if finding['rule'] not in anchor_rules:
+                continue
+            stamp = finding['metrics']['request_time']
+            frames = finding['metrics']['evidence_frames']
+            for request in flow.get('http_page_requests', ()):
+                if request.get('page_hash') and request['time'] == stamp and request['frames'] == frames:
+                    anchors[key[0], request['page_hash']].append((stamp, key, tuple(frames)))
+    for entries in anchors.values():
+        entries.sort()
+
+    for key, flow in flows.items():
+        if not flow.get('reverse_payload_packets'):
+            continue
+        for request in flow.get('http_page_requests', ()):
+            entries = anchors.get((key[0], request.get('referrer_hash')))
+            if not entries:
+                continue
+            stamp = request['time']
+            index = bisect_left(entries, (stamp,))
+            if index == 0:
+                continue
+            anchor_time, anchor_key, anchor_frames = entries[index - 1]
+            if key != anchor_key and stamp - anchor_time <= 120:
+                mark(flow, 'C2_HTTP_REFERRER_LINK', .45, dict(
+                    http_host=request['host'], destination_port=key[3],
+                    anchor_time=anchor_time, anchor_source_port=anchor_key[2],
+                    anchor_destination=anchor_key[1], anchor_destination_port=anchor_key[3],
+                    evidence_frames=sorted(set(request['frames']) | set(anchor_frames))))
+                break
+
+
+def detect_c2_endpoint_connections(flows):
+    anchor_rules = {'HTTP_ENCODED_CALLBACK', 'HTTP_OPAQUE_QUERY_CALLBACK',
+                    'HTTP_RECURRING_FORM_POST', 'IRC_CHANNEL_CONTROL',
+                    'MAIL_BOT_STATUS', 'TLS_MIMIC_BINARY_EXCHANGE'}
+    window = 30 * 60
+    anchors = defaultdict(list)
+    for (client, server, source_port, port, protocol), flow in flows.items():
+        if protocol != 'TCP' or not flow.get('tcp_payload_packets'):
+            continue
+        rule = next((item['rule'] for item in flow['findings'] if item['rule'] in anchor_rules), None)
+        if rule:
+            anchors[client, server, port].append((flow['start_time'], source_port, rule))
+    for entries in anchors.values():
+        entries.sort()
+
+    for (client, server, _, port, protocol), flow in flows.items():
+        if (protocol != 'TCP' or not flow.get('syn_count') or not flow.get('reverse_synack')
+                or flow.get('tcp_payload_packets') or flow.get('reverse_payload_packets')
+                or flow['duration'] > 60):
+            continue
+        entries = anchors.get((client, server, port))
+        if not entries:
+            continue
+        stamp = flow['start_time']
+        index = bisect_left(entries, (stamp,))
+        candidates = entries[max(0, index - 1):index + 1]
+        anchor_time, anchor_port, rule = min(candidates, key=lambda entry: abs(entry[0] - stamp))
+        if abs(anchor_time - stamp) <= window:
+            mark(flow, 'C2_ENDPOINT_CONNECTION', .45, dict(
+                anchor_rule=rule, anchor_time=anchor_time, anchor_source_port=anchor_port,
+                anchor_offset_seconds=anchor_time - stamp, destination_port=port))
+
+
 def detect_cross_flow_patterns(analyzed_flows, config=None):
     """Two overlapping fixed windows; group by flow start, not every packet."""
     cfg = config or DetectionConfig()
@@ -326,7 +457,11 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
     expanded_cross_flow(analyzed_flows, cfg)
     detect_periodic_posts(analyzed_flows, cfg)
     detect_recurring_form_posts(analyzed_flows, cfg)
+    detect_opaque_http_callbacks(analyzed_flows)
     detect_recurring_http_queries(analyzed_flows)
+    detect_c2_http_referrer_links(analyzed_flows)
+    detect_c2_http_endpoint_activity(analyzed_flows)
+    detect_c2_endpoint_connections(analyzed_flows)
     return analyzed_flows
 
 

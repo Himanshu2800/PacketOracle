@@ -12,6 +12,76 @@ class HttpDetectionTests(unittest.TestCase):
         self.assertEqual(request_metadata(b'POST /x HTTP/1.0\r\nHost: Example.Test:8080\r\n\r\nsecret'),{'host':'example.test','method':'POST','version':'1.0'})
         for payload in (b'POST / HTTP/1.0\r\nHost: example.test',b'POST / HTTP/1.0\r\nHost: x.test\r\nHost: y.test\r\n\r\n',b'not HTTP',b'POST / HTTP/1.0\r\nHost: 8.8.8.8\r\n\r\n'):
             self.assertIsNone(request_metadata(payload))
+    def test_opaque_query_requires_multiple_connections_with_replies(self):
+        query = 'A%7nEe34%%v66321' * 5
+        request = f'GET /pixel.png?{query} HTTP/1.1\r\nHost: example.test\r\nCache-Control: no-cache\r\n\r\n'
+        metadata = request_metadata(request.encode())
+        self.assertTrue(metadata['opaque_callback_query'])
+        self.assertNotIn('opaque_callback_query', request_metadata(request.replace('%', 'F').encode()))
+        self.assertNotIn('opaque_callback_query',
+                         request_metadata(request.replace('Cache-Control:', 'User-Agent:').encode()))
+
+        rows = []
+        for index in range(2):
+            stamp, port = index * 10, 43000 + index
+            rows.append(dict(packet(stamp, sport=port, dport=80), http_request=metadata))
+            rows.append(dict(packet(stamp + 1, src='8.8.8.8', dst='10.0.0.1', sport=80, dport=port),
+                             payload_length=100))
+        rule = 'HTTP_OPAQUE_QUERY_CALLBACK'
+        self.assertIn(rule, rules(analyze(rows)))
+        self.assertNotIn(rule, rules(analyze(rows[:2])))
+        self.assertNotIn(rule, rules(analyze(rows[::2])))
+
+    def test_opaque_callback_context_requires_two_recent_same_host_anchors(self):
+        query = 'A%7nEe34%%v66321' * 5
+        rows = []
+        for stamp, port, host, target in (
+            (0, 43000, 'example.test', f'/pixel.png?{query}'),
+            (6, 43001, 'example.test', f'/pixel.png?{query}'),
+            (31, 43002, 'example.test', '/update'),
+            (33, 43003, 'other.test', '/update'),
+            (52, 43004, 'example.test', '/update'),
+        ):
+            request = f'GET {target} HTTP/1.1\r\nHost: {host}\r\nCache-Control: no-cache\r\n\r\n'
+            rows.append(dict(packet(stamp, sport=port, dport=80), frame=port,
+                             http_request=request_metadata(request.encode())))
+            rows.append(dict(packet(stamp + .5, src='8.8.8.8', dst='10.0.0.1', sport=80, dport=port),
+                             payload_length=100))
+        matches = {key[2] for key, flow in analyze(rows).items()
+                   if any(item['rule'] == 'C2_HTTP_ENDPOINT_ACTIVITY' for item in flow['findings'])}
+        self.assertEqual(matches, {43002})
+
+    def test_referrer_links_exact_prior_callback_for_same_client(self):
+        query = 'A%7nEe34%%v66321' * 5
+        target = f'/pixel.png?{query}'
+        anchor = request_metadata(
+            f'GET {target} HTTP/1.1\r\nHost: example.test\r\nCache-Control: no-cache\r\n\r\n'.encode()
+        )
+        rows = []
+        for stamp, port in ((0, 43000), (1, 43001)):
+            rows.append(dict(packet(stamp, sport=port, dport=80), http_request=anchor, frame=port))
+            rows.append(dict(packet(stamp + .5, src='8.8.8.8', dst='10.0.0.1', sport=80, dport=port),
+                             payload_length=100))
+        for stamp, port, client, url in (
+            (3, 43002, '10.0.0.1', f'http://example.test{target}'),
+            (4, 43003, '10.0.0.2', f'http://example.test{target}'),
+            (5, 43004, '10.0.0.1', f'http://example.test{target}different'),
+            (130, 43005, '10.0.0.1', f'http://example.test{target}'),
+        ):
+            meta = request_metadata(
+                f'GET /asset.png HTTP/1.1\r\nHost: assets.test\r\nReferer: {url}\r\n\r\n'.encode()
+            )
+            rows.append(dict(packet(stamp, src=client, dst='1.1.1.1', sport=port, dport=80),
+                             http_request=meta, frame=port))
+            rows.append(dict(packet(stamp + .5, src='1.1.1.1', dst=client, sport=80, dport=port),
+                             payload_length=100))
+
+        flows = analyze(rows)
+        matches = {key[2]: finding for key, flow in flows.items() for finding in flow['findings']
+                   if finding['rule'] == 'C2_HTTP_REFERRER_LINK'}
+        self.assertEqual(set(matches), {43002})
+        self.assertEqual(matches[43002]['metrics']['evidence_frames'], [43001, 43002])
+
     def test_generic_cross_flow(self):
         flows=analyze(self.rows()); self.assertEqual(rules(flows),{'HTTP_REPEATED_POST'})
         for f in flows.values(): self.assertIn('evidence_frame',f['findings'][0]['metrics'])

@@ -26,6 +26,8 @@ def build_flows(parsed_packets, max_flows=100_000):
         f['tcp_synack'] += int(flags & 18 == 18)
         if pkt['protocol'] == 'TCP':
             payload_length = pkt.get('payload_length', 0)
+            if payload_length and not f['tcp_payload_packets'] and pkt.get('first_payload_profile'):
+                f['first_payload_profile'] = (pkt['first_payload_profile'], pkt.get('frame'))
             f['tcp_payload_packets'] += int(payload_length > 0)
             f['tcp_payload_bytes'] += payload_length
         if pkt.get('tcp_control'):
@@ -39,8 +41,16 @@ def build_flows(parsed_packets, max_flows=100_000):
         f['dns_queries'] += int(length > 0)
         f['dns_long_queries'] += int(length >= 60)
         meta = pkt.get('http_request')
-        if meta and len(f['http_requests']) < 8:
-            signature = (meta['host'], meta['method'], meta['version'])
-            if not any((m['host'],m['method'],m['version']) == signature for m in f['http_requests']):
-                f['http_requests'].append({**meta, 'time': pkt.get('http_time',t), 'frame': pkt.get('frame'), 'frames': pkt.get('http_frames') or ([pkt['frame']] if pkt.get('frame') is not None else [])})
+        if meta:
+            request = {**meta, 'time': pkt.get('http_time', t), 'frame': pkt.get('frame'),
+                       'frames': pkt.get('http_frames') or ([pkt['frame']] if pkt.get('frame') is not None else [])}
+            if len(f['http_requests']) < 8:
+                signature = (meta['host'], meta['method'], meta['version'])
+                if not any((m['host'], m['method'], m['version']) == signature for m in f['http_requests']):
+                    f['http_requests'].append(request)
+            if meta.get('page_hash'):
+                pages = f.setdefault('http_page_requests', [])
+                identity = (meta['page_hash'], meta.get('referrer_hash'))
+                if len(pages) < 16 and not any((p['page_hash'], p.get('referrer_hash')) == identity for p in pages):
+                    pages.append(request)
     return flows
