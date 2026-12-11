@@ -21,7 +21,7 @@ C2_RULES = frozenset({
     'IRC_CHANNEL_CONTROL', 'MAIL_BOT_STATUS', 'TLS_DIRECT_RECONNECT',
     'TLS_MIMIC_BINARY_EXCHANGE', 'TLS_PERIODIC_RECONNECT',
 })
-CONTEXT_RULE = 'C2_ENDPOINT_CONNECTION'
+CONTEXT_RULES = frozenset({'C2_ENDPOINT_CONNECTION', 'C2_HTTP_REFERRER_LINK'})
 C2_LABEL = re.compile(r'(?:^|-)CC\d')
 LABEL_FIELDS = {'StartTime', 'Dur', 'Proto', 'SrcAddr', 'Sport', 'DstAddr', 'Dport', 'Label'}
 CLOCK_TOLERANCE_SECONDS = 2
@@ -58,7 +58,7 @@ def score_capture(capture, labels, report, zone):
 
     detections = defaultdict(list)
     for event in report['timeline']:
-        rules = (C2_RULES | {CONTEXT_RULE}).intersection(f['rule'] for f in event['findings'])
+        rules = (C2_RULES | CONTEXT_RULES).intersection(f['rule'] for f in event['findings'])
         if rules:
             key = flow_key(event['protocol'], event['source'], event['source_port'],
                            event['destination'], event['destination_port'])
@@ -100,13 +100,13 @@ def score_capture(capture, labels, report, zone):
                     counts['matched_c2'] += 1
                     coverage.update(hits & C2_RULES)
                 else:
-                    counts['context_only_c2_matches'] += CONTEXT_RULE in hits
+                    counts['context_only_c2_matches'] += bool(CONTEXT_RULES & hits)
                     missed_by_label[label] += 1
                     counts['missed_without_payload'] += not bounds[2]
             elif is_normal:
                 counts['observable_normal'] += 1
                 counts['normal_c2_matches'] += bool(hits & C2_RULES)
-                counts['normal_context_matches'] += CONTEXT_RULE in hits
+                counts['normal_context_matches'] += bool(CONTEXT_RULES & hits)
 
     observable = counts['observable_c2']
     matched = counts['matched_c2']
@@ -141,7 +141,7 @@ def run(cases, controls, zone, output):
                 benign_controls.append(dict(capture=report['evidence'],
                                             c2_rule_counts={rule: count for rule, count in counts.items()
                                                             if rule in C2_RULES},
-                                            context_alerts=counts.get(CONTEXT_RULE, 0)))
+                                            context_alerts=sum(counts.get(rule, 0) for rule in CONTEXT_RULES)))
                 continue
             incoming_evidence = fingerprint(labels)
             metrics = score_capture(capture, labels, report, zone)
