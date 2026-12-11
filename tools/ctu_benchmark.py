@@ -44,7 +44,31 @@ def overlaps(start, end, other_start, other_end):
             and other_start <= end + CLOCK_TOLERANCE_SECONDS)
 
 
-def score_capture(capture, labels, report, zone):
+def published_c2_endpoints(path):
+    """Read active CTU C2 endpoint predicates for the reference comparison."""
+    pattern = re.compile(
+        r'filter="src host ([0-9.]+) and (tcp|udp)(?: and (?:synack|con))?'
+        r' and dst host ([0-9.]+) and dst port ([0-9]+)"\s+label="([^"]+)"'
+    )
+    endpoints = set()
+    for line in path.read_text(encoding='utf-8-sig').splitlines():
+        match = pattern.fullmatch(line.strip())
+        if match:
+            source, protocol, destination, port, label = match.groups()
+            if 'From-Botnet' in label and C2_LABEL.search(label):
+                endpoints.add((protocol, source, destination, int(port)))
+    if not endpoints:
+        raise ValueError(f'No CTU C2 endpoint predicates found in {path.name}')
+    return endpoints
+
+
+def reference_endpoint_match(key, endpoints):
+    protocol, ((first, first_port), (second, second_port)) = key
+    return ((protocol, first, second, second_port) in endpoints
+            or (protocol, second, first, first_port) in endpoints)
+
+
+def score_capture(capture, labels, report, zone, endpoints=None):
     observed = {}
     for row in records(capture):
         packet = parse(*row)
@@ -94,6 +118,8 @@ def score_capture(capture, labels, report, zone):
                 continue
             hits = set().union(*(rules for lo, hi, rules in detections.get(key, ())
                                  if overlaps(start, end, lo, hi)))
+            if endpoints is not None and reference_endpoint_match(key, endpoints):
+                counts['reference_c2_matches' if is_c2 else 'reference_normal_matches'] += 1
             if is_c2:
                 counts['observable_c2'] += 1
                 if hits & C2_RULES:
@@ -110,17 +136,21 @@ def score_capture(capture, labels, report, zone):
 
     observable = counts['observable_c2']
     matched = counts['matched_c2']
-    return dict(labeled_c2=counts['labeled_c2'], observable_c2=observable, matched_c2=matched,
+    metrics = dict(labeled_c2=counts['labeled_c2'], observable_c2=observable, matched_c2=matched,
                 missed_c2=observable - matched, missed_without_payload=counts['missed_without_payload'],
                 observable_normal=counts['observable_normal'], normal_c2_matches=counts['normal_c2_matches'],
                 context_only_c2_matches=counts['context_only_c2_matches'],
                 normal_context_matches=counts['normal_context_matches'],
                 c2_recall=matched / observable if observable else None, matches_by_rule=dict(coverage),
                 misses_by_label=dict(missed_by_label))
+    if endpoints is not None:
+        metrics.update(reference_c2_matches=counts['reference_c2_matches'],
+                       reference_normal_matches=counts['reference_normal_matches'])
+    return metrics
 
 
-def run(cases, controls, zone, output):
-    inputs = [path for pair in cases for path in pair] + controls
+def run(cases, controls, zone, output, reference_filters=()):
+    inputs = [path for pair in cases for path in pair] + controls + list(reference_filters)
     for source in inputs:
         validate_output(source, output)
     captures = []
@@ -144,19 +174,33 @@ def run(cases, controls, zone, output):
                                             context_alerts=sum(counts.get(rule, 0) for rule in CONTEXT_RULES)))
                 continue
             incoming_evidence = fingerprint(labels)
-            metrics = score_capture(capture, labels, report, zone)
+            reference = {}
+            endpoints = None
+            if reference_filters:
+                source = reference_filters[index]
+                reference['reference_filter'] = fingerprint(source)
+                endpoints = published_c2_endpoints(source)
+                if fingerprint(source) != reference['reference_filter']:
+                    raise ValueError(f'Reference filter changed while reading {source.name}')
+            metrics = score_capture(capture, labels, report, zone, endpoints)
             if fingerprint(capture) != report['evidence'] or fingerprint(labels) != incoming_evidence:
                 raise ValueError(f'Input evidence changed while scoring {capture.name}')
-            captures.append(dict(capture=report['evidence'], labels=incoming_evidence, **metrics))
+            captures.append(dict(capture=report['evidence'], labels=incoming_evidence, **reference, **metrics))
             totals.update({key: value for key, value in metrics.items() if isinstance(value, int)})
     observable = totals['observable_c2']
-    return dict(mode='ctu_bidirectional_c2_overlap', label_timezone=zone.key,
+    result = dict(mode='ctu_bidirectional_c2_overlap', label_timezone=zone.key,
                 clock_tolerance_seconds=CLOCK_TOLERANCE_SECONDS, rules=sorted(C2_RULES),
                 operator_ioc_feed=False, totals=dict(totals),
                 c2_recall=totals['matched_c2'] / observable if observable else None,
                 captures=captures, normal_controls=benign_controls,
                 note='Matches use bidirectional flow keys and time overlap. Unobserved labels are excluded. '
                      'This measures C2 alert overlap on the supplied captures, not general accuracy.')
+    if reference_filters:
+        result['reference_note'] = (
+            'Endpoint agreement uses the source IP, destination IP, port and protocol from the published '
+            'CTU C2 label filters. It uses the same source as the answer key and ignores filter state predicates.'
+        )
+    return result
 
 
 def main():
@@ -165,20 +209,33 @@ def main():
                         metavar=('PCAP', 'BINETFLOW'))
     parser.add_argument('--normal', type=Path, action='append', default=[], metavar='PCAP')
     parser.add_argument('--timezone', default='Europe/Prague', help='Timezone of the label timestamps')
+    parser.add_argument('--reference-filter', type=Path, action='append', default=[], metavar='FILTER',
+                        help='Published CTU endpoint filter, once per case in case order')
+    parser.add_argument('--reference-target', type=int, help='Require this many CTU endpoint-reference matches')
     parser.add_argument('--target', type=int, help='Fail unless at least this many observable C2 rows match')
     parser.add_argument('--expected-observable', type=int, help='Assert the benchmark denominator')
     parser.add_argument('-o', '--output', type=Path, required=True)
     args = parser.parse_args()
-    for name, value in (('--target', args.target), ('--expected-observable', args.expected_observable)):
+    if args.reference_filter and len(args.reference_filter) != len(args.case):
+        parser.error('--reference-filter requires one file per --case')
+    if args.reference_target is not None and not args.reference_filter:
+        parser.error('--reference-target requires --reference-filter')
+    for name, value in (('--reference-target', args.reference_target), ('--target', args.target), ('--expected-observable', args.expected_observable)):
         if value is not None and value < 1:
             parser.error(f'{name} must be positive')
-    result = run(args.case, args.normal, ZoneInfo(args.timezone), args.output)
+    result = run(args.case, args.normal, ZoneInfo(args.timezone), args.output, args.reference_filter)
     atomic_json(result, args.output)
     matched = result['totals'].get('matched_c2', 0)
     observable = result['totals'].get('observable_c2', 0)
     print(f'C2 coverage: {matched}/{observable} observable labeled records')
     contextual = result['totals'].get('context_only_c2_matches', 0)
     print(f'Coverage including endpoint context: {matched + contextual}/{observable}')
+    reference_matched = result['totals'].get('reference_c2_matches', 0)
+    if args.reference_filter:
+        print(f'Published CTU endpoint agreement: {reference_matched}/{observable}')
+    if args.reference_target is not None and reference_matched < args.reference_target:
+        print(f'Reference target unmet: {args.reference_target - reference_matched} more matches required')
+        return 1
     if args.expected_observable is not None and observable != args.expected_observable:
         print(f'Unexpected denominator: expected {args.expected_observable}, got {observable}')
         return 1

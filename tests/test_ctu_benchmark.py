@@ -6,10 +6,24 @@ from zoneinfo import ZoneInfo
 
 from ctf.capture import records
 from ctf.generate_fixtures import packet, pcap
-from tools.ctu_benchmark import score_capture
+from tools.ctu_benchmark import flow_key, published_c2_endpoints, reference_endpoint_match, score_capture
 
 
 class CTUBenchmarkTests(unittest.TestCase):
+    def test_published_reference_uses_only_active_c2_endpoints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            filters = Path(tmp) / 'reference.conf'
+            filters.write_text(
+                'filter="src host 10.0.0.1 and tcp and synack and dst host 8.8.8.8 and dst port 80" '
+                'label="From-Botnet-V1-TCP-CC1"\n'
+                '#filter="src host 10.0.0.1 and tcp and dst host 8.8.8.8 and dst port 81" '
+                'label="From-Botnet-V1-TCP-CC1"\n', encoding='utf-8'
+            )
+            endpoints = published_c2_endpoints(filters)
+        self.assertTrue(reference_endpoint_match(flow_key('tcp', '8.8.8.8', 80, '10.0.0.1', 40000), endpoints))
+        self.assertFalse(reference_endpoint_match(flow_key('tcp', '10.0.0.1', 40000, '8.8.8.8', 81), endpoints))
+        self.assertFalse(reference_endpoint_match(flow_key('tcp', '10.0.0.2', 40000, '8.8.8.8', 80), endpoints))
+
     def test_counts_only_observable_c2_records_with_c2_rules(self):
         with tempfile.TemporaryDirectory() as tmp:
             capture = Path(tmp) / 'sample.pcap'
@@ -38,8 +52,9 @@ class CTUBenchmarkTests(unittest.TestCase):
                 for port, rule in ((40001, 'C2_BEACON'), (40002, 'C2_ENDPOINT_CONNECTION'),
                                    (40003, 'PORT_SCAN'))
             ]
-            result = score_capture(capture, ratings, {'timeline': findings}, ZoneInfo('UTC'))
+            result = score_capture(capture, ratings, {'timeline': findings}, ZoneInfo('UTC'), {('udp', '10.0.0.1', '8.8.8.8', 80)})
         self.assertEqual((result['matched_c2'], result['observable_c2'], result['labeled_c2']),
                          (1, 2, 3))
         self.assertEqual((result['normal_c2_matches'], result['observable_normal']), (0, 1))
         self.assertEqual(result['context_only_c2_matches'], 1)
+        self.assertEqual((result['reference_c2_matches'], result['reference_normal_matches']), (2, 1))

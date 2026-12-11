@@ -164,6 +164,8 @@ python -m tools.ctu_benchmark \
 
 The command runs the native offline engine with the operator IOC feed disabled. The JSON includes the input hashes, counted rules, per-scenario misses and normal-control alerts. The command still writes the report when the score falls short, then exits with status 1. Flow matching uses bidirectional endpoints and a two-second tolerance for overlapping timestamps. The result measures coverage on the listed development captures. Contextual findings from endpoint and HTTP referrer links are reported separately from the C2 score gate. Referrer links use a hash of the exact HTTP URL and require an earlier C2-marked request from the same client.
 
+To reproduce CTU endpoint-label agreement, add one `--reference-filter` per case, in case order. Use the published `ralabel-flowfilter.conf.generic` from captures 43, 45, 46, 47 and 48. Use `--reference-target 710` for the reference gate and `--target 710` for the detector gate. The reference comparison uses published C2 IP pairs, transport protocols and destination ports. It omits the original connection-state predicates and shares a source with the answer key.
+
 `validation/synthetic-10000.json` and `synthetic-100000.json` contain measured results for synthetic parsed packets on the authoring runtime. These exclude PCAP parsing, disk I/O, optional enrichment, and sessions, and include Python tracemalloc overhead. Peak memory is traced Python allocations, not process RSS. `TEST_RESULTS.txt` records local unit tests. Scapy, GeoIP and Docker were unavailable locally; full packet integration, container and real-world corpus validation remain outstanding. CI is configured but not yet executed on GitHub.
 
 ## Remaining production gates
