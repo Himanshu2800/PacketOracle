@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 import unittest
 
-from core.capture_observations import CaptureObservations, mqtt_connect
+from core.capture_observations import CaptureObservations, cross_domain_post_groups, mqtt_connect
+from core.flow_manager import build_flows
+from core.http_metadata import request_metadata
 from core.threat_detector import DetectionConfig
 
 
@@ -16,6 +18,21 @@ def packet(frame, payload, *, response=False, sport=50000, dport=80, timestamp=N
 
 
 class CaptureObservationsTests(unittest.TestCase):
+    def test_cross_domain_posts_count_unique_flow_host_pairs(self):
+        rows = []
+        for index, path in enumerate(('0001', 'ab2c', 'dddd', 'e5f6')):
+            host = f'site{index}.example'
+            request = (f'POST /{path}/ HTTP/1.1\r\nHost: {host}\r\nUser-Agent: client\r\n'
+                       'Content-Length: 40000\r\nContent-Type: application/x-www-form-urlencoded\r\n\r\n')
+            rows.append(dict(src='10.0.0.1', dst='8.8.8.8', sport=40000 + index, dport=80,
+                             protocol='TCP', time=index, length=100, frame=index + 1,
+                             http_request=request_metadata(request.encode())))
+        self.assertEqual(cross_domain_post_groups(build_flows(rows[:3]))['total_groups'], 0)
+        [group] = cross_domain_post_groups(build_flows(rows + rows))['cross_domain_post_groups']
+        self.assertEqual(group['distinct_hostnames'], 4)
+        self.assertEqual(group['observed_flow_host_pairs'], 4)
+        self.assertEqual(group['sample_evidence_frames'], [1, 2, 3, 4])
+
     def test_attachment_requires_matching_get_and_complete_headers(self):
         observer = CaptureObservations()
         response = (b'HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n'
