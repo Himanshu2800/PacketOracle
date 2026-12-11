@@ -58,6 +58,7 @@ RULES = {
     'HTTP_OPAQUE_QUERY_CALLBACK': ('medium', 'T1071.001', 'Repeated opaque HTTP queries with malformed escaping and a server reply'),
     'HTTP_RECURRING_QUERY': ('medium', 'T1071.001', 'Repeated machine-like HTTP queries to one endpoint'),
     'HTTP_RECURRING_FORM_POST': ('medium', 'T1071.001', 'Recurring compact form POSTs to one HTTP endpoint across distinct connections'),
+    'C2_HTTP_ENDPOINT_ACTIVITY': ('low', 'T1071.001', 'HTTP request near corroborated opaque callbacks to the same virtual host and endpoint'),
     'C2_HTTP_REFERRER_LINK': ('low', 'T1071.001', 'HTTP request refers to a page with nearby C2 evidence from the same client'),
     'C2_ENDPOINT_CONNECTION': ('low', 'T1071', 'Payload-free TCP connection to an endpoint with nearby C2 evidence from the same client'),
     'TLS_MIMIC_BINARY_EXCHANGE': ('medium', 'T1001.003', 'SSLv3 ClientHello framing followed by unframed binary in both directions'),
@@ -308,6 +309,38 @@ def detect_recurring_http_queries(flows):
                 distinct_directional_flows=len(linked), evidence_frames=request.get('frames', [])))
 
 
+def detect_c2_http_endpoint_activity(flows):
+    episodes = defaultdict(list)
+    for (client, server, source_port, port, protocol), flow in flows.items():
+        for finding in flow['findings']:
+            if finding['rule'] == 'HTTP_OPAQUE_QUERY_CALLBACK':
+                metrics = finding['metrics']
+                episodes[client, server, port, metrics['http_host']].append(
+                    (metrics['request_time'], source_port, tuple(metrics['evidence_frames'])))
+    for entries in episodes.values():
+        entries.sort()
+
+    for (client, server, source_port, port, protocol), flow in flows.items():
+        if protocol != 'TCP' or not flow.get('reverse_payload_packets'):
+            continue
+        for request in flow.get('http_requests', ()):
+            if request.get('opaque_callback_query'):
+                continue
+            entries = episodes.get((client, server, port, request['host']), ())
+            stamp = request['time']
+            end = bisect_left(entries, (stamp,))
+            start = bisect_left(entries, (stamp - 45,))
+            recent = [(time, frames) for time, anchor_port, frames in entries[start:end]
+                      if anchor_port != source_port]
+            if len(recent) >= 2:
+                frames = set(request['frames'])
+                frames.update(frame for _, anchor_frames in recent for frame in anchor_frames)
+                mark(flow, 'C2_HTTP_ENDPOINT_ACTIVITY', .45, dict(
+                    http_host=request['host'], destination_port=port, request_time=stamp,
+                    preceding_callback_count=len(recent), evidence_frames=sorted(frames)))
+                break
+
+
 def detect_c2_http_referrer_links(flows):
     anchor_rules = {'HTTP_OPAQUE_QUERY_CALLBACK', 'HTTP_RECURRING_QUERY'}
     anchors = defaultdict(list)
@@ -427,6 +460,7 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
     detect_opaque_http_callbacks(analyzed_flows)
     detect_recurring_http_queries(analyzed_flows)
     detect_c2_http_referrer_links(analyzed_flows)
+    detect_c2_http_endpoint_activity(analyzed_flows)
     detect_c2_endpoint_connections(analyzed_flows)
     return analyzed_flows
 

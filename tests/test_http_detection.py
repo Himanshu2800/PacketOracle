@@ -32,6 +32,25 @@ class HttpDetectionTests(unittest.TestCase):
         self.assertNotIn(rule, rules(analyze(rows[:2])))
         self.assertNotIn(rule, rules(analyze(rows[::2])))
 
+    def test_opaque_callback_context_requires_two_recent_same_host_anchors(self):
+        query = 'A%7nEe34%%v66321' * 5
+        rows = []
+        for stamp, port, host, target in (
+            (0, 43000, 'example.test', f'/pixel.png?{query}'),
+            (6, 43001, 'example.test', f'/pixel.png?{query}'),
+            (31, 43002, 'example.test', '/update'),
+            (33, 43003, 'other.test', '/update'),
+            (52, 43004, 'example.test', '/update'),
+        ):
+            request = f'GET {target} HTTP/1.1\r\nHost: {host}\r\nCache-Control: no-cache\r\n\r\n'
+            rows.append(dict(packet(stamp, sport=port, dport=80), frame=port,
+                             http_request=request_metadata(request.encode())))
+            rows.append(dict(packet(stamp + .5, src='8.8.8.8', dst='10.0.0.1', sport=80, dport=port),
+                             payload_length=100))
+        matches = {key[2] for key, flow in analyze(rows).items()
+                   if any(item['rule'] == 'C2_HTTP_ENDPOINT_ACTIVITY' for item in flow['findings'])}
+        self.assertEqual(matches, {43002})
+
     def test_referrer_links_exact_prior_callback_for_same_client(self):
         query = 'A%7nEe34%%v66321' * 5
         target = f'/pixel.png?{query}'
