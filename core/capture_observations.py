@@ -1,5 +1,5 @@
 """Bounded HTTP attachment and MQTT cadence metadata for native offline triage."""
-from collections import OrderedDict, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 from urllib.parse import urlsplit
 import re
 
@@ -186,23 +186,31 @@ class CaptureObservations:
 def cross_domain_post_groups(flows):
     """Summarize similarly shaped cleartext POSTs across hostnames."""
     groups = defaultdict(list)
-    for (client, _, _, port, protocol), flow in flows.items():
+    for key, flow in flows.items():
+        client, _, _, port, protocol = key
         if protocol != 'TCP':
             continue
         for request in flow.get('http_requests', ()):
             if 'post_shape' in request:
-                groups[client, port, request['post_shape']].append(request)
+                groups[client, port, request['post_shape']].append((key, request))
 
     leads = []
-    for (client, port, _), requests in groups.items():
-        domains = sorted({request['host'] for request in requests})
+    for (client, port, _), members in groups.items():
+        requests = [request for _, request in members]
+        host_counts = Counter(request['host'] for request in requests)
+        domains = sorted(host_counts)
+        flow_keys = {key for key, _ in members}
+        addresses = {key[1] for key in flow_keys}
+        repeated_hosts = sum(count >= 2 for count in host_counts.values())
         if len(domains) < 4:
             continue
         stamps = [request['time'] for request in requests]
         frames = sorted({frame for request in requests for frame in request['frames'] if frame is not None})
         leads.append(dict(
             client=client, destination_port=port, distinct_hostnames=len(domains),
-            observed_flow_host_pairs=len(requests), sample_hostnames=domains[:16],
+            observed_flow_host_pairs=len(requests), distinct_flows=len(flow_keys),
+            distinct_destination_addresses=len(addresses), repeated_hostnames=repeated_hosts,
+            sample_hostnames=domains[:16],
             first_seen=min(stamps), last_seen=max(stamps),
             evidence_frame_count=len(frames), sample_evidence_frames=frames[:32]))
     leads.sort(key=lambda lead: (-lead['distinct_hostnames'], -lead['observed_flow_host_pairs'],

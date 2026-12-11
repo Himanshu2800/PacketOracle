@@ -22,6 +22,25 @@ def mark_executable_downloads(flows, attachments):
             mark(flows[key], 'HTTP_EXECUTABLE_DOWNLOAD', .70, attachment)
 
 
+def cross_domain_post_incidents(triage):
+    incidents = []
+    for group in triage['cross_domain_post_groups']:
+        if (group['repeated_hostnames'] < 4 or group['distinct_destination_addresses'] < 4
+                or group['distinct_flows'] < 20):
+            continue
+        first = datetime.fromtimestamp(group['first_seen'], timezone.utc).isoformat()
+        last = datetime.fromtimestamp(group['last_seen'], timezone.utc).isoformat()
+        identity = [group['client'], group['destination_port'], first, group['sample_evidence_frames']]
+        incidents.append(dict(
+            incident_id=hashlib.sha256(json.dumps(identity).encode()).hexdigest(),
+            title='Suspicious cross-domain HTTP POST activity',
+            kind='cross_domain_post_activity', severity='medium', score=.60,
+            source=group['client'], destination=f"{group['distinct_hostnames']} HTTP hostnames",
+            unique_flow_count=group['distinct_flows'], first_utc=first, last_utc=last,
+            candidate_attack_techniques=['T1071.001'], behavior_evidence=group))
+    return incidents
+
+
 def correlate_incidents(timeline):
     downloads = defaultdict(list)
     callbacks = defaultdict(list)

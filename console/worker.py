@@ -37,7 +37,7 @@ def native_dfir(path, out, opts):
     tracker=SessionTracker() if opts['sessions'] else None
     from ctf.native_decode import NativeDecoder
     from core.http_stream import SplitHTTP
-    from core.triage_groups import correlate_incidents, group_findings, mark_executable_downloads
+    from core.triage_groups import correlate_incidents, cross_domain_post_incidents, group_findings, mark_executable_downloads
     from core.capture_observations import CaptureObservations, cross_domain_post_groups
     from core.ftp_observations import FTPUploads
     from core.network_names import packet_names
@@ -108,6 +108,7 @@ def native_dfir(path, out, opts):
     report['outbound_activity'] = activity
     report['behavioral_triage'] = cross_domain_post_groups(analyzed)
     report['incidents'] = correlate_incidents(report['timeline']) + outbound_incidents(report['timeline'], episodes, activity['service_contacts'])
+    report['incidents'].extend(cross_domain_post_incidents(report['behavioral_triage']))
     report['summary']['total_incidents'] = len(report['incidents'])
     report['triage_groups']=group_findings(report['timeline'])
     atomic_json(report,out)
