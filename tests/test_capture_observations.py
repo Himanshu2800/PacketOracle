@@ -5,6 +5,7 @@ from core.capture_observations import CaptureObservations, cross_domain_post_gro
 from core.flow_manager import build_flows
 from core.http_metadata import request_metadata
 from core.threat_detector import DetectionConfig
+from core.triage_groups import cross_domain_post_incidents
 
 
 def packet(frame, payload, *, response=False, sport=50000, dport=80, timestamp=None):
@@ -32,6 +33,19 @@ class CaptureObservationsTests(unittest.TestCase):
         self.assertEqual(group['distinct_hostnames'], 4)
         self.assertEqual(group['observed_flow_host_pairs'], 4)
         self.assertEqual(group['sample_evidence_frames'], [1, 2, 3, 4])
+
+    def test_post_incident_requires_repeated_hosts_and_multiple_addresses(self):
+        group = dict(client='10.0.0.1', destination_port=80, distinct_hostnames=6,
+                     repeated_hostnames=4, distinct_destination_addresses=4, distinct_flows=24,
+                     first_seen=1, last_seen=45, sample_evidence_frames=[1, 2])
+        for field, value in (('repeated_hostnames', 3), ('distinct_destination_addresses', 1),
+                             ('distinct_flows', 19)):
+            with self.subTest(field=field):
+                self.assertEqual(cross_domain_post_incidents(
+                    {'cross_domain_post_groups': [{**group, field: value}]}), [])
+        [incident] = cross_domain_post_incidents({'cross_domain_post_groups': [group]})
+        self.assertEqual(incident['unique_flow_count'], 24)
+        self.assertEqual(incident['behavior_evidence']['sample_evidence_frames'], [1, 2])
 
     def test_attachment_requires_matching_get_and_complete_headers(self):
         observer = CaptureObservations()
