@@ -14,6 +14,7 @@ STANDARD_PORTS = {20, 21, 22, 23, 25, 53, 80, 110, 143, 443, 445, 465, 587,
                   853, 993, 995, 1883, 3389, 8000, 8080, 8443}
 SMTP_PORTS = {25, 465, 587}
 HTTP_START = re.compile(rb'^(?:GET|POST|HEAD|PUT|DELETE|OPTIONS|PATCH|CONNECT) |^HTTP/')
+LENGTH_PREFIX = re.compile(rb'([1-9][0-9]{0,3})\x00')
 LIMIT = 10000
 RECON_SECONDS = 120
 UPLOAD_BYTES = 50 * 1024
@@ -79,6 +80,7 @@ class OutboundActivity:
         self.resolved = {}
         self.lookups = defaultdict(list)
         self.connections = {}
+        self.framed_records = {}
         self.limited = False
         self.dns_limited = False
 
@@ -108,6 +110,7 @@ class OutboundActivity:
                     self.limited = True
         if p.proto != 'TCP':
             return
+        self.observe_framed_record(p)
         is_start = p.flags & 18 == 2
         key = (p.src, p.dst, p.sport, p.dport, 'TCP')
         if key not in self.connections:
@@ -133,7 +136,42 @@ class OutboundActivity:
         if len(conn['markers']) < 6 and b'|Ghost|' in p.data[:8192]:
             conn['markers'].append(p.frame)
 
+    def observe_framed_record(self, packet):
+        match = LENGTH_PREFIX.match(packet.data)
+        if not match:
+            return
+        size = int(match[1])
+        if size < 16 or size % 16 or match.end() + size != len(packet.data):
+            return
+        key = packet.scope, (packet.src, packet.dst, packet.sport, packet.dport, 'TCP')
+        records = self.framed_records.get(key)
+        if records is None:
+            if len(self.framed_records) >= LIMIT:
+                self.limited = True
+                return
+            records = self.framed_records[key] = {}
+        if len(records) < 64:
+            records.setdefault(sha256(packet.data).digest(), (size, packet.frame))
+
+    def mark_framed_exchanges(self, flows):
+        for (scope, key), outbound in self.framed_records.items():
+            client, server, source_port, port, protocol = key
+            if len(outbound) < 8 or port in STANDARD_PORTS or not ip_address(client).is_private:
+                continue
+            if not ip_address(server).is_global:
+                continue
+            reverse = server, client, port, source_port, protocol
+            inbound = self.framed_records.get((scope, reverse), {})
+            sizes = {size for size, _ in outbound.values()}
+            if len(inbound) < 2 or len(sizes) < 3 or key not in flows:
+                continue
+            frames = sorted({frame for _, frame in (*outbound.values(), *inbound.values())})
+            mark(flows[key], 'BIDIRECTIONAL_FRAMED_TCP', .60, dict(
+                outbound_record_count=len(outbound), inbound_record_count=len(inbound),
+                outbound_body_sizes=sorted(sizes), evidence_frames=frames[:32]))
+
     def summarize(self, flows, config):
+        self.mark_framed_exchanges(flows)
         clusters = []
         first_recon = {}
         for (scope, client), items in self.lookups.items():

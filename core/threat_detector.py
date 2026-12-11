@@ -49,6 +49,7 @@ class DetectionConfig:
 
 RULES = {
     'DIRECT_TCP_FOLLOWUP_UPLOAD': ('medium', 'T1041', 'Outbound-dominant transfers followed a sustained inbound-dominant TCP session to the same endpoint'),
+    'BIDIRECTIONAL_FRAMED_TCP': ('medium', 'T1095', 'Repeated binary records with matching length prefixes in both directions'),
     'DIRECT_TCP_ACTIVITY': ('medium', 'T1095', 'Unclassified outbound TCP on a nonstandard port with no earlier DNS answer observed'),
     'DIRECT_TCP_UPLOAD_AFTER_RECON': ('medium', 'T1041', 'Outbound-dominant payload after clustered IP/geolocation lookups; purpose unverified'),
     'TCP_PERIODIC_CONNECTION_ATTEMPT': ('medium', None, 'Regular outbound attempts across connections without observed payload; check connection outcome'),

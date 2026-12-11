@@ -27,6 +27,25 @@ def flow():
 
 
 class OutboundActivityTests(unittest.TestCase):
+    def test_framed_exchange_requires_distinct_records_in_both_directions(self):
+        key = CLIENT, SERVER, 40000, 7492, 'TCP'
+        for reverse_scope, echoed, expected in (((), False, True), ((1,), False, False),
+                                                ((), True, False)):
+            activity = OutboundActivity()
+            for n in range(9):
+                size = 16 * (n % 3 + 1)
+                data = str(size).encode() + b'\0' + bytes([n]) * size
+                activity.observe(segment(n + 1, n, flags=24, data=data), (), None)
+            for n in range(2):
+                data = b'16\0' + bytes([0 if echoed else n]) * 16
+                activity.observe(segment(n + 20, n + 20, src=SERVER, dst=CLIENT,
+                                         sport=7492, dport=40000, flags=24,
+                                         scope=reverse_scope, data=data), (), None)
+            result = flow()
+            activity.summarize({key: result}, DetectionConfig())
+            self.assertEqual('BIDIRECTIONAL_FRAMED_TCP' in
+                             {finding['rule'] for finding in result['findings']}, expected)
+
     def test_dns_answers_and_prior_resolution(self):
         data = answer()
         self.assertEqual(dns_answer_addresses(data), [SERVER])
