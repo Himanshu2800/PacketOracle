@@ -43,6 +43,23 @@ class DetectionTests(unittest.TestCase):
             ]
             self.assertEqual(rule in rules(analyze(rows)), expected)
 
+    def test_c2_endpoint_correlation_requires_same_client_and_recent_anchor(self):
+        rows = [
+            dict(packet(0), payload_length=128, tcp_control='encoded_http_callback'),
+        ]
+        for stamp, port, client in ((50, 40001, '10.0.0.1'),
+                                    (60, 40002, '10.0.0.2'),
+                                    (1900, 40003, '10.0.0.1')):
+            rows.extend((
+                packet(stamp, src=client, sport=port, syn=True),
+                dict(packet(stamp + 1, src='8.8.8.8', dst=client, sport=443, dport=port),
+                     tcp_flags=18),
+            ))
+        findings = analyze(rows)
+        matches = {key[2] for key, flow in findings.items()
+                   if 'C2_ENDPOINT_CONNECTION' in {item['rule'] for item in flow['findings']}}
+        self.assertEqual(matches, {40001})
+
     def test_beacon(self):
         self.assertIn('C2_BEACON', rules(analyze(packet(t) for t in range(0, 60, 10))))
 

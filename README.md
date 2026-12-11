@@ -162,7 +162,7 @@ python -m tools.ctu_benchmark \
   --expected-observable 712 --target 710 -o validation/ctu-c2-results.json
 ```
 
-The command runs the native offline engine with the operator IOC feed disabled. The JSON includes the input hashes, counted rules, per-scenario misses and normal-control alerts. The command still writes the report when the score falls short, then exits with status 1. Flow matching uses bidirectional endpoints and a two-second tolerance for overlapping timestamps. The result measures coverage on the listed development captures.
+The command runs the native offline engine with the operator IOC feed disabled. The JSON includes the input hashes, counted rules, per-scenario misses and normal-control alerts. The command still writes the report when the score falls short, then exits with status 1. Flow matching uses bidirectional endpoints and a two-second tolerance for overlapping timestamps. The result measures coverage on the listed development captures. Endpoint-correlated connections without payload are reported separately and do not count toward the C2 score gate.
 
 `validation/synthetic-10000.json` and `synthetic-100000.json` contain measured results for synthetic parsed packets on the authoring runtime. These exclude PCAP parsing, disk I/O, optional enrichment, and sessions, and include Python tracemalloc overhead. Peak memory is traced Python allocations, not process RSS. `TEST_RESULTS.txt` records local unit tests. Scapy, GeoIP and Docker were unavailable locally; full packet integration, container and real-world corpus validation remain outstanding. CI is configured but not yet executed on GitHub.
 

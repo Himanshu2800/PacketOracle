@@ -21,6 +21,7 @@ C2_RULES = frozenset({
     'IRC_CHANNEL_CONTROL', 'MAIL_BOT_STATUS', 'TLS_DIRECT_RECONNECT',
     'TLS_MIMIC_BINARY_EXCHANGE', 'TLS_PERIODIC_RECONNECT',
 })
+CONTEXT_RULE = 'C2_ENDPOINT_CONNECTION'
 C2_LABEL = re.compile(r'(?:^|-)CC\d')
 LABEL_FIELDS = {'StartTime', 'Dur', 'Proto', 'SrcAddr', 'Sport', 'DstAddr', 'Dport', 'Label'}
 CLOCK_TOLERANCE_SECONDS = 2
@@ -57,7 +58,7 @@ def score_capture(capture, labels, report, zone):
 
     detections = defaultdict(list)
     for event in report['timeline']:
-        rules = C2_RULES.intersection(f['rule'] for f in event['findings'])
+        rules = (C2_RULES | {CONTEXT_RULE}).intersection(f['rule'] for f in event['findings'])
         if rules:
             key = flow_key(event['protocol'], event['source'], event['source_port'],
                            event['destination'], event['destination_port'])
@@ -95,21 +96,25 @@ def score_capture(capture, labels, report, zone):
                                  if overlaps(start, end, lo, hi)))
             if is_c2:
                 counts['observable_c2'] += 1
-                if hits:
+                if hits & C2_RULES:
                     counts['matched_c2'] += 1
-                    coverage.update(hits)
+                    coverage.update(hits & C2_RULES)
                 else:
+                    counts['context_only_c2_matches'] += CONTEXT_RULE in hits
                     missed_by_label[label] += 1
                     counts['missed_without_payload'] += not bounds[2]
             elif is_normal:
                 counts['observable_normal'] += 1
-                counts['normal_c2_matches'] += bool(hits)
+                counts['normal_c2_matches'] += bool(hits & C2_RULES)
+                counts['normal_context_matches'] += CONTEXT_RULE in hits
 
     observable = counts['observable_c2']
     matched = counts['matched_c2']
     return dict(labeled_c2=counts['labeled_c2'], observable_c2=observable, matched_c2=matched,
                 missed_c2=observable - matched, missed_without_payload=counts['missed_without_payload'],
                 observable_normal=counts['observable_normal'], normal_c2_matches=counts['normal_c2_matches'],
+                context_only_c2_matches=counts['context_only_c2_matches'],
+                normal_context_matches=counts['normal_context_matches'],
                 c2_recall=matched / observable if observable else None, matches_by_rule=dict(coverage),
                 misses_by_label=dict(missed_by_label))
 
@@ -135,7 +140,8 @@ def run(cases, controls, zone, output):
                 counts = report['summary']['all_rule_counts']
                 benign_controls.append(dict(capture=report['evidence'],
                                             c2_rule_counts={rule: count for rule, count in counts.items()
-                                                            if rule in C2_RULES}))
+                                                            if rule in C2_RULES},
+                                            context_alerts=counts.get(CONTEXT_RULE, 0)))
                 continue
             incoming_evidence = fingerprint(labels)
             metrics = score_capture(capture, labels, report, zone)
@@ -171,6 +177,8 @@ def main():
     matched = result['totals'].get('matched_c2', 0)
     observable = result['totals'].get('observable_c2', 0)
     print(f'C2 coverage: {matched}/{observable} observable labeled records')
+    contextual = result['totals'].get('context_only_c2_matches', 0)
+    print(f'Coverage including endpoint context: {matched + contextual}/{observable}')
     if args.expected_observable is not None and observable != args.expected_observable:
         print(f'Unexpected denominator: expected {args.expected_observable}, got {observable}')
         return 1

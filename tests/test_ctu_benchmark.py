@@ -35,10 +35,11 @@ class CTUBenchmarkTests(unittest.TestCase):
                      destination='10.0.0.1', destination_port=port,
                      start_utc=when.isoformat(), end_utc=when.isoformat(),
                      findings=[dict(rule=rule)])
-                for port, rule in ((40001, 'C2_BEACON'), (40002, 'IOC_IP_MATCH'),
+                for port, rule in ((40001, 'C2_BEACON'), (40002, 'C2_ENDPOINT_CONNECTION'),
                                    (40003, 'PORT_SCAN'))
             ]
             result = score_capture(capture, ratings, {'timeline': findings}, ZoneInfo('UTC'))
         self.assertEqual((result['matched_c2'], result['observable_c2'], result['labeled_c2']),
                          (1, 2, 3))
         self.assertEqual((result['normal_c2_matches'], result['observable_normal']), (0, 1))
+        self.assertEqual(result['context_only_c2_matches'], 1)
