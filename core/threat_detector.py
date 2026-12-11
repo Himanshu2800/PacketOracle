@@ -54,8 +54,10 @@ RULES = {
     'HTTP_ENCODED_CALLBACK': ('medium', 'T1071.001', 'Encoded HTTP request with a matching callback protocol marker'),
     'MAIL_BOT_STATUS': ('medium', 'T1095', 'Structured mail bot status message with digest, session and sending counters'),
     'IRC_CHANNEL_CONTROL': ('medium', 'T1071', 'IRC registration followed by a channel login command'),
+    'HTTP_OPAQUE_QUERY_CALLBACK': ('medium', 'T1071.001', 'Repeated opaque HTTP queries with malformed escaping and a server reply'),
     'HTTP_RECURRING_QUERY': ('medium', 'T1071.001', 'Repeated machine-like HTTP queries to one endpoint'),
     'HTTP_RECURRING_FORM_POST': ('medium', 'T1071.001', 'Recurring compact form POSTs to one HTTP endpoint across distinct connections'),
+    'TLS_MIMIC_BINARY_EXCHANGE': ('medium', 'T1001.003', 'SSLv3 ClientHello framing followed by unframed binary in both directions'),
     'TLS_DIRECT_RECONNECT': ('medium', 'T1071', 'Repeated direct TLS connections without visible SNI or prior DNS, with similar durations and recurring starts'),
     'TLS_PERIODIC_RECONNECT': ('low', 'T1071', 'Regular TLS reconnects to one observed server name; legitimate polling can produce this pattern'),
     'IOC_IP_MATCH': ('medium', None, 'A flow endpoint exactly matches an operator-supplied IP indicator; verify indicator context'),
@@ -122,6 +124,12 @@ def analyze_behaviors(featured_flows, config=None):
                 if signature in control:
                     frames = [control[signature]] if control[signature] is not None else []
                     mark(data, rule, .75, {'evidence_frames': frames})
+            first, client_frame = f.get('first_payload_profile', (None, None))
+            reverse_first, server_frame = f.get('reverse_first_payload_profile', (None, None))
+            if (f.get('syn_count') and f.get('reverse_synack')
+                    and first == 'ssl3_hello_opaque_suffix' and reverse_first == 'unframed_binary'):
+                frames = [frame for frame in (client_frame, server_frame) if frame is not None]
+                mark(data, 'TLS_MIMIC_BINARY_EXCHANGE', .75, {'evidence_frames': frames})
             if 'irc_registration' in control and 'irc_channel_login' in reverse_control:
                 frames = [frame for frame in (control['irc_registration'], reverse_control['irc_channel_login'])
                           if frame is not None]
@@ -221,6 +229,24 @@ def detect_recurring_form_posts(flows, config):
                 http_host=host, destination_port=port, median_interval_seconds=interval,
                 recurring_intervals=recurring, distinct_directional_flows=len(members),
                 request_time=request['time'], evidence_frames=request.get('frames', [])))
+
+
+def detect_opaque_http_callbacks(flows):
+    groups = defaultdict(dict)
+    for key, flow in flows.items():
+        client, server, _, port, proto = key
+        if proto != 'TCP' or not flow.get('reverse_payload_packets') or not ip_address(server).is_global:
+            continue
+        for request in flow.get('http_requests', ()):
+            if request.get('opaque_callback_query'):
+                groups[client, server, port, request['host'], request['target_hash']][key] = request
+    for (_, _, port, host, _), members in groups.items():
+        if len(members) < 2:
+            continue
+        for key, request in members.items():
+            mark(flows[key], 'HTTP_OPAQUE_QUERY_CALLBACK', .65, dict(
+                http_host=host, destination_port=port, request_time=request['time'],
+                distinct_directional_flows=len(members), evidence_frames=request.get('frames', [])))
 
 
 def detect_recurring_http_queries(flows):
@@ -326,6 +352,7 @@ def detect_cross_flow_patterns(analyzed_flows, config=None):
     expanded_cross_flow(analyzed_flows, cfg)
     detect_periodic_posts(analyzed_flows, cfg)
     detect_recurring_form_posts(analyzed_flows, cfg)
+    detect_opaque_http_callbacks(analyzed_flows)
     detect_recurring_http_queries(analyzed_flows)
     return analyzed_flows
 

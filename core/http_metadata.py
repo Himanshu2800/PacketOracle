@@ -6,6 +6,8 @@ from hashlib import sha256
 import ipaddress
 
 _REQUEST = re.compile(rb'(GET|POST|HEAD|PUT|PATCH|DELETE|OPTIONS|CONNECT) ([^\r\n ]{1,2048}) HTTP/(1\.[01])\r\n')
+_OPAQUE_QUERY = re.compile(rb'[a-zA-Z0-9.%_+/-]{64,2048}\Z')
+_INVALID_ESCAPE = re.compile(rb'%(?![0-9a-fA-F]{2})')
 _HOST = re.compile(rb'(?im)^Host:[ \t]*([^\r\n]+)\r?$')
 _DOMAIN = re.compile(r'(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z', re.ASCII)
 
@@ -34,6 +36,10 @@ def request_metadata(payload):
     result = {'host': domain, 'method': req[1].decode('ascii'), 'version': req[3].decode('ascii')}
     if req[1] == b'GET':
         route, _, query = req[2].partition(b'?')
+        if (_OPAQUE_QUERY.fullmatch(query) and len(_INVALID_ESCAPE.findall(query)) >= 4
+                and not re.search(rb'(?im)^(?:Cookie|Referer|User-Agent):', head)
+                and re.search(rb'(?im)^Cache-Control:[ \t]*no-cache[ \t]*\r?$', head)):
+            result.update(opaque_callback_query=True, target_hash=sha256(route).hexdigest())
         if (b'=' in query and not re.search(rb'(?im)^(?:Cookie|Referer):', head)
                 and not re.search(rb'(?i)\.(?:png|gif|jpe?g|css|js|ico|svg|woff2?)$', route)):
             agents = re.findall(rb'(?im)^User-Agent:[ \t]*([^\r\n]+)', head)

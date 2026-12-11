@@ -26,6 +26,8 @@ def build_flows(parsed_packets, max_flows=100_000):
         f['tcp_synack'] += int(flags & 18 == 18)
         if pkt['protocol'] == 'TCP':
             payload_length = pkt.get('payload_length', 0)
+            if payload_length and not f['tcp_payload_packets'] and pkt.get('first_payload_profile'):
+                f['first_payload_profile'] = (pkt['first_payload_profile'], pkt.get('frame'))
             f['tcp_payload_packets'] += int(payload_length > 0)
             f['tcp_payload_bytes'] += payload_length
         if pkt.get('tcp_control'):

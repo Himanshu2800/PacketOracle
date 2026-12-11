@@ -12,6 +12,26 @@ class HttpDetectionTests(unittest.TestCase):
         self.assertEqual(request_metadata(b'POST /x HTTP/1.0\r\nHost: Example.Test:8080\r\n\r\nsecret'),{'host':'example.test','method':'POST','version':'1.0'})
         for payload in (b'POST / HTTP/1.0\r\nHost: example.test',b'POST / HTTP/1.0\r\nHost: x.test\r\nHost: y.test\r\n\r\n',b'not HTTP',b'POST / HTTP/1.0\r\nHost: 8.8.8.8\r\n\r\n'):
             self.assertIsNone(request_metadata(payload))
+    def test_opaque_query_requires_multiple_connections_with_replies(self):
+        query = 'A%7nEe34%%v66321' * 5
+        request = f'GET /pixel.png?{query} HTTP/1.1\r\nHost: example.test\r\nCache-Control: no-cache\r\n\r\n'
+        metadata = request_metadata(request.encode())
+        self.assertTrue(metadata['opaque_callback_query'])
+        self.assertNotIn('opaque_callback_query', request_metadata(request.replace('%', 'F').encode()))
+        self.assertNotIn('opaque_callback_query',
+                         request_metadata(request.replace('Cache-Control:', 'User-Agent:').encode()))
+
+        rows = []
+        for index in range(2):
+            stamp, port = index * 10, 43000 + index
+            rows.append(dict(packet(stamp, sport=port, dport=80), http_request=metadata))
+            rows.append(dict(packet(stamp + 1, src='8.8.8.8', dst='10.0.0.1', sport=80, dport=port),
+                             payload_length=100))
+        rule = 'HTTP_OPAQUE_QUERY_CALLBACK'
+        self.assertIn(rule, rules(analyze(rows)))
+        self.assertNotIn(rule, rules(analyze(rows[:2])))
+        self.assertNotIn(rule, rules(analyze(rows[::2])))
+
     def test_generic_cross_flow(self):
         flows=analyze(self.rows()); self.assertEqual(rules(flows),{'HTTP_REPEATED_POST'})
         for f in flows.values(): self.assertIn('evidence_frame',f['findings'][0]['metrics'])
